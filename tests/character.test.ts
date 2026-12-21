@@ -5,7 +5,7 @@ import { buildCompendium, Index } from "../src/compendium";
 import { newCharacter } from "../src/model";
 import { Rules } from "../src/rules";
 import { renderSheet } from "../src/sheet";
-import { readCharacter, writeCharacter } from "../src/store";
+import { readCharacter, sheetEdited, writeCharacter } from "../src/store";
 import { readVault } from "./vaultfiles";
 
 const ix = new Index(buildCompendium(readVault()));
@@ -70,10 +70,37 @@ test("sheet + round trip", () => {
   const back = readCharacter(note)!;
   assert.deepEqual(back, c);
   // User text outside markers survives a rewrite.
-  const edited = note.replace("%% swrpg-character", "My own GM notes.\n\n%% swrpg-character");
+  const edited = note.replace("```swrpg-data", "My own GM notes.\n\n```swrpg-data");
   const again = writeCharacter(c, sheet + "\nextra", edited);
   assert.match(again, /My own GM notes\./);
   assert.equal((again.match(/swrpg-sheet:start/g) ?? []).length, 1);
   mkdirSync("build-tests/out", { recursive: true });
   writeFileSync("build-tests/out/Kessa Vool.md", again);
+});
+
+test("hand edits are detected; user frontmatter and old markers survive", () => {
+  const c = sample();
+  const sheet = renderSheet(c, rules, { links: true, talentText: false });
+  const note = writeCharacter(c, sheet);
+  assert.equal(sheetEdited(note), false);
+  const hand = note.replace("## Characteristics", "## Characteristics (house rules!)");
+  assert.equal(sheetEdited(hand), true);
+  // A rewrite clears the flag and keeps a user property.
+  const withProp = hand.replace("tags:\n", "campaign: \"Outer Rim\"\ntags:\n");
+  const again = writeCharacter(c, sheet, withProp);
+  assert.equal(sheetEdited(again), false);
+  assert.match(again, /^campaign: "Outer Rim"$/m);
+  assert.doesNotMatch(again, /house rules/);
+  // Notes written with the old <!-- --> markers are migrated, not duplicated.
+  // Notes in the two older formats (<!-- --> or %% markers, data in a %% comment) are migrated, not duplicated.
+  const json = JSON.stringify(c, null, 1);
+  for (const [a, b] of [["<!-- swrpg-sheet:start (old) -->", "<!-- swrpg-sheet:end -->"], ["%% swrpg-sheet:start — old %%", "%% swrpg-sheet:end %%"]]) {
+    const old = `---\nswrpg-character: true\n---\n${a}\n# Old sheet\n${b}\n\nMy notes.\n\n%% swrpg-character\n\`\`\`json\n${json}\n\`\`\`\n%%\n`;
+    assert.equal(readCharacter(old)?.name, c.name);
+    const migrated = writeCharacter(c, sheet, old);
+    assert.equal((migrated.match(/swrpg-sheet:start/g) ?? []).length, 1);
+    assert.doesNotMatch(migrated, /<!--|%%|Old sheet/);
+    assert.match(migrated, /My notes\./);
+    assert.equal(readCharacter(migrated)?.name, c.name);
+  }
 });

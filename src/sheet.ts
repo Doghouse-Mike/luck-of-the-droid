@@ -1,6 +1,8 @@
 // Renders a Character as a Markdown character sheet with wikilinks into the rules vault.
 import { CHARS, CHAR_ABBR, Skill } from "./compendium";
-import type { Character } from "./model";
+import type { Character, Item } from "./model";
+import { itemStats } from "./items";
+import { nodeId, treeCost } from "./powers";
 import { Rules, talentCost } from "./rules";
 
 export interface SheetOptions {
@@ -37,7 +39,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
   const idLine = [
     c.species ? L(c.species) : "—",
     career ? L(career.note, career.name) : c.career || "—",
-    c.specs.map((s) => L(s.name)).join(", ") || "—",
+    c.specs.map((s) => (ix.spec.get(s.name)?.fromDataset ? s.name : L(s.name))).join(", ") || "—",
   ].join(" · ");
   out.push(`> [!abstract] ${idLine}`);
   const meta = [c.player && `**Player:** ${c.player}`, `**Setting:** ${c.game}`, `**XP:** ${xp.total} earned · ${xp.available} unspent`, `**Credits:** ${c.credits.toLocaleString("en-GB")}`].filter(Boolean);
@@ -69,36 +71,44 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     return `| ${name} | ${careerSkills.has(s.name) ? "●" : ""} | ${rank || ""} | ${dice(p.proficiency, p.ability)} |`;
   }
 
-  // Weapons
+  // Weapons (stats include attachments and installed mods)
+  const nameOf = (i: Item, inTable: boolean) => {
+    const known = !i.custom && (i.kind === "weapon" ? ix.weapon.has(i.name) : i.kind === "armour" ? ix.armour.has(i.name) : ix.gear.has(i.name));
+    return known ? L(i.name, i.name, inTable) : inTable ? cell(i.name) : i.name;
+  };
+  const attText = (i: Item, inTable: boolean) => i.attachments.map((a) => {
+    const mods = Object.entries(a.mods ?? {}).filter(([, n]) => n).map(([t, n]) => `${unlink(t)}${n > 1 ? ` ×${n}` : ""}`);
+    const nm = ix.attachment.has(a.name) ? L(a.name, a.name, inTable) : a.name;
+    return mods.length ? `${nm} [${mods.join("; ")}]` : nm;
+  });
   const weapons = c.inventory.filter((i) => i.kind === "weapon");
   if (weapons.length) {
     out.push("## Weapons", "");
     out.push("| Weapon | Skill | Damage | Crit | Range | Special | Dice |", "|:--|:--|:-:|:-:|:--|:--|:--|");
     for (const i of weapons) {
-      const w = ix.weapon.get(i.name);
-      if (!w) { out.push(`| ${cell(i.name)} | | | | | ${cell(i.notes)} | |`); continue; }
-      const s = ix.findSkill(w.skill);
-      const dmg = w.addsBrawn ? rules.char(c, "brawn") + w.damage : w.damage;
+      const st = itemStats(i, ix);
+      const s = ix.findSkill(st.skill);
+      const dmg = st.addsBrawn ? rules.char(c, "brawn") + st.damage : st.damage;
       const p = s ? rules.skillPool(c, s) : null;
-      const special = [...w.special, ...i.attachments.map((a) => `+${a}`), i.notes].filter(Boolean).join(", ");
-      out.push(`| ${LT(w.name)}${i.qty > 1 ? ` ×${i.qty}` : ""} | ${s ? LT(s.name, s.display) : cell(w.skill)} | ${dmg}${w.addsBrawn ? ` (Br+${w.damage})` : ""} | ${w.crit ?? "—"} | ${w.range} | ${cell(special)} | ${p ? dice(p.proficiency, p.ability) : ""} |`);
+      const special = [...st.qualities, ...attText(i, true).map((x) => `+${x}`), ...st.notes.map(unlink), i.notes].filter(Boolean).join(", ");
+      out.push(`| ${nameOf(i, true)}${i.qty > 1 ? ` ×${i.qty}` : ""} | ${s ? LT(s.name, s.display) : cell(st.skill)} | ${dmg}${st.addsBrawn ? ` (Br+${st.damage})` : ""} | ${st.crit ?? "—"} | ${cell(st.range)} | ${cell(special)} | ${p ? dice(p.proficiency, p.ability) : ""} |`);
     }
     out.push("");
   }
 
   // Armour & gear
   const armour = c.inventory.filter((i) => i.kind === "armour");
-  const gear = c.inventory.filter((i) => i.kind === "gear" || i.kind === "custom");
+  const gear = c.inventory.filter((i) => i.kind === "gear");
   if (armour.length || gear.length) {
     out.push("## Armour & gear", "");
     for (const i of armour) {
-      const a = ix.armour.get(i.name);
-      const stats = a ? ` — soak ${a.soak}, defence ${a.defense}` : "";
-      out.push(`- ${i.equipped ? "**Worn:** " : ""}${a ? L(a.name) : i.name}${stats}${i.attachments.length ? ` (${i.attachments.map((x) => L(x)).join(", ")})` : ""}${i.notes ? ` — ${i.notes}` : ""}`);
+      const st = itemStats(i, ix);
+      const extra = [...st.qualities, ...attText(i, false), ...st.notes.map(unlink), i.notes].filter(Boolean);
+      out.push(`- ${i.equipped ? "**Worn:** " : ""}${nameOf(i, false)} — soak ${st.soak}, defence ${st.defense}${extra.length ? `; ${extra.join("; ")}` : ""}`);
     }
     for (const i of gear) {
-      const g = i.kind === "gear" ? ix.gear.get(i.name) : undefined;
-      out.push(`- ${g ? L(g.name) : i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}${i.notes ? ` — ${i.notes}` : ""}`);
+      const extra = [...attText(i, false), i.notes].filter(Boolean);
+      out.push(`- ${nameOf(i, false)}${i.qty > 1 ? ` ×${i.qty}` : ""}${extra.length ? ` — ${extra.join("; ")}` : ""}`);
     }
     out.push("");
   }
@@ -109,7 +119,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     out.push("## Talents", "");
     for (const [note, r] of [...ranks].sort((a, b) => a[1].label.localeCompare(b[1].label))) {
       const t = ix.talent.get(note);
-      const head = `- **${t ? L(note, r.label) : r.label}**${r.ranks > 1 || t?.ranked ? ` ${r.ranks}` : ""}${t?.activation ? ` · *${t.activation}*` : ""}`;
+      const head = `- **${t && !t.fromDataset ? L(note, r.label) : r.label}**${r.ranks > 1 || t?.ranked ? ` ${r.ranks}` : ""}${t?.activation ? ` · *${t.activation}*` : ""}`;
       out.push(head);
       if (opt.talentText && t?.description) {
         out.push("");
@@ -124,14 +134,15 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     out.push("## Specialisations", "");
     for (const e of c.specs) {
       const sp = ix.spec.get(e.name);
-      out.push(`### ${L(e.name)}${e.cost ? ` (${e.cost} XP)` : " (starting)"}`, "");
+      const spx = ix.spec.get(e.name);
+      out.push(`### ${spx && !spx.fromDataset ? L(e.name) : e.name}${e.cost ? ` (${e.cost} XP)` : " (starting)"}`, "");
       if (!sp) continue;
       out.push("| XP | | | | |", "|:-:|:--|:--|:--|:--|");
       for (let row = 0; row < 5; row++) {
         const cells = [0, 1, 2, 3].map((col) => {
           const i = row * 4 + col;
           const t = sp.tree[i];
-          const linked = ix.talent.has(t.talent) ? LT(t.talent, t.label) : cell(t.label);
+          const linked = ix.talent.has(t.talent) && !ix.talent.get(t.talent)!.fromDataset ? LT(t.talent, t.label) : cell(t.label);
           return e.talents.includes(i) ? `✅ **${linked}**` : `<span style="opacity:.55">${linked}</span>`;
         });
         out.push(`| ${talentCost(row * 4)} | ${cells.join(" | ")} |`);
@@ -143,9 +154,21 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
   // Force powers, signature abilities, other XP
   for (const [kind, title] of [["force", "Force powers"], ["signature", "Signature abilities"], ["other", "Other advancements"]] as const) {
     const ps = c.purchases.filter((p) => p.kind === kind);
-    if (!ps.length) continue;
+    const trees = kind === "other" ? [] : c.powers.filter((p) => p.kind === kind && p.nodes.length);
+    if (!ps.length && !trees.length) continue;
     out.push(`## ${title}`, "");
-    const known = (n: string) => (kind === "force" ? ix.forcePower.has(n) : kind === "signature" ? ix.signature.has(n) : false);
+    const entryOf = (n: string) => (kind === "force" ? ix.forcePower.get(n) : kind === "signature" ? ix.signature.get(n) : undefined);
+    const known = (n: string) => { const e = entryOf(n); return !!e && !e.fromDataset; };
+    for (const p of trees) {
+      const t = rules.powerTree(p.kind, p.name);
+      const bought = (t?.nodes ?? []).filter((n) => p.nodes.includes(nodeId(n))).sort((a, b) => a.row - b.row || a.col - b.col);
+      out.push(`### ${known(p.name) ? L(p.name) : p.name} *(${treeCost(t, p.nodes)} XP)*`, "");
+      for (const n of bought) {
+        out.push(`- **${n.name}** *(${n.cost} XP)*`);
+        if (opt.talentText && n.description) out.push("", ...n.description.split("\n").map((l) => `  ${l}`), "");
+      }
+      out.push("");
+    }
     for (const p of ps) out.push(`- **${known(p.name) ? L(p.name) : p.name}**${p.detail ? ` — ${p.detail}` : ""} *(${p.cost} XP)*`);
     out.push("");
   }

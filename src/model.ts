@@ -12,13 +12,28 @@ export interface SpecEntry {
   choices?: Record<number, string>;
 }
 export interface SkillEntry { free?: number; bought?: number; }
+/** A Force power or signature ability bought from its tree: owned boxes as "row,col". */
+export interface PowerEntry { kind: "force" | "signature"; name: string; nodes: string[]; }
 export interface Purchase { kind: "force" | "signature" | "other"; name: string; detail: string; cost: number; }
 export interface XpAward { date: string; amount: number; note: string; }
 export interface Tracked { type: string; value: number; notes: string; }
 export interface Motivation { kind: string; name: string; notes: string; }
+export interface ItemStatsOverride {
+  skill?: string; damage?: number; addsBrawn?: boolean; crit?: number; range?: string; special?: string;
+  encumbrance?: number; soak?: number; defense?: number; hardPoints?: number; price?: number;
+}
+export interface OwnedAttachment {
+  name: string;
+  /** Installed modification options: option text -> times installed. */
+  mods?: Record<string, number>;
+}
 export interface Item {
-  kind: "weapon" | "armour" | "gear" | "custom";
-  name: string; qty: number; equipped: boolean; attachments: string[]; notes: string;
+  kind: "weapon" | "armour" | "gear";
+  /** Not a vault item: the name is free text and the stats come only from `stats`. */
+  custom?: boolean;
+  name: string; qty: number; equipped: boolean; attachments: OwnedAttachment[]; notes: string;
+  /** Custom item stats, or overrides on a vault item. */
+  stats?: ItemStatsOverride;
 }
 
 export interface Character {
@@ -43,6 +58,8 @@ export interface Character {
   freeSpecRanks: number;
   speciesFreeRanks: number;
   forceRatingBase: number;
+  powers: PowerEntry[];
+  /** Hand-priced XP spends: Force powers/signatures without tree data, and anything else. */
   purchases: Purchase[];
   /** null = the species' starting XP. */
   xpStart: number | null;
@@ -55,6 +72,8 @@ export interface Character {
   motivations: Motivation[];
   inventory: Item[];
   bonuses: { wounds: number; strain: number; soak: number; defMelee: number; defRanged: number };
+  /** Hash of the sheet as last generated, to detect hand edits before overwriting. */
+  sheetHash?: string;
   description: Record<"gender" | "age" | "height" | "build" | "hair" | "eyes" | "features" | "background", string>;
 }
 
@@ -64,7 +83,7 @@ export function newCharacter(name = "New Character"): Character {
     species: "", speciesNotes: "", career: "", specs: [], creationDone: false,
     charBuys: {}, charBonus: {}, skills: {}, extraCareerSkills: [],
     freeCareerRanks: 4, freeSpecRanks: 2, speciesFreeRanks: 0, forceRatingBase: 0,
-    purchases: [], xpStart: null, xpBonus: [], xpLog: [], credits: 500,
+    powers: [], purchases: [], xpStart: null, xpBonus: [], xpLog: [], credits: 500,
     obligations: [], duties: [], morality: null, motivations: [], inventory: [],
     bonuses: { wounds: 0, strain: 0, soak: 0, defMelee: 0, defRanged: 0 },
     description: { gender: "", age: "", height: "", build: "", hair: "", eyes: "", features: "", background: "" },
@@ -76,10 +95,26 @@ export function normalise(raw: unknown): Character {
   const base = newCharacter();
   if (!raw || typeof raw !== "object") return base;
   const r = raw as Partial<Character>;
+  // Drop empty skill entries (older versions created one per skill just by viewing the tab).
+  const skills = Object.fromEntries(Object.entries(r.skills ?? {}).filter(([, e]) => (e?.free ?? 0) || (e?.bought ?? 0)));
+  // Older files: attachments were plain names, and custom items had kind "custom".
+  const inventory = (r.inventory ?? []).map((i) => {
+    const raw = i as unknown as Omit<Item, "kind" | "attachments"> & { kind: string; attachments: (string | OwnedAttachment)[] };
+    const legacyCustom = raw.kind === "custom";
+    const item: Item = {
+      ...raw,
+      kind: (legacyCustom ? "gear" : raw.kind) as Item["kind"],
+      attachments: (raw.attachments ?? []).map((a) => (typeof a === "string" ? { name: a } : a)),
+    };
+    if (legacyCustom) item.custom = true;
+    return item;
+  });
   return {
     ...base, ...r,
+    inventory,
     bonuses: { ...base.bonuses, ...(r.bonuses ?? {}) },
     description: { ...base.description, ...(r.description ?? {}) },
+    skills,
     format: "swrpg-chargen", version: 1,
   };
 }

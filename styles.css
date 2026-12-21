@@ -69,3 +69,31 @@
 .swrpg .swrpg-link-v.is-unknown { background: repeating-linear-gradient(0deg, var(--background-modifier-border) 0 3px, transparent 3px 6px); }
 .swrpg .swrpg-link.is-gap { background: transparent; }
 .swrpg .swrpg-link.is-lit { background: var(--interactive-accent); }
+
+.swrpg table.swrpg-skills { table-layout: fixed; }
+.swrpg table.swrpg-skills th:not(:first-child) { text-align: center; }
+.swrpg table.swrpg-skills td:nth-child(3), .swrpg table.swrpg-skills td:nth-child(4) { text-align: center; }
+.swrpg table.swrpg-skills td { height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swrpg tr.swrpg-group td { padding-top: 14px; font-size: var(--font-ui-smaller); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-accent); border-bottom: 1px solid var(--background-modifier-border); }
+.swrpg .swrpg-center { text-align: center; }
+.swrpg tr:not(.swrpg-group):hover td { background: var(--background-modifier-hover); }
+
+.swrpg-editbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: var(--radius-m); background: var(--background-secondary); font-size: var(--font-ui-smaller); color: var(--text-muted); }
+
+.swrpg .swrpg-item .swrpg-item-name { font-weight: 600; min-width: 220px; }
+.swrpg .swrpg-item-note { margin-left: 4px; }
+.swrpg .swrpg-attachment { margin: 6px 0 4px 14px; padding: 6px 10px; border-left: 3px solid var(--interactive-accent); background: var(--background-secondary); border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+.swrpg .swrpg-attachment .swrpg-md p { margin: 2px 0; }
+.swrpg .swrpg-mods .swrpg-row { flex-wrap: nowrap; }
+.swrpg .swrpg-mods .swrpg-md p { margin: 0; }
+.swrpg .swrpg-stats { padding: 6px 0; }
+.swrpg .swrpg-bad { color: var(--text-error); font-size: var(--font-ui-smaller); }
+
+.swrpg .swrpg-power { min-height: 0; }
+.swrpg .swrpg-power-desc { font-size: var(--font-ui-smaller); color: var(--text-muted); margin-top: 2px; max-height: 6.5em; overflow: hidden; }
+.swrpg .swrpg-power-desc p { margin: 0 0 2px; }
+.swrpg .swrpg-power.is-owned .swrpg-power-desc { color: var(--text-normal); }
+
+.swrpg-endbar { margin: 18px 0 6px; padding-top: 4px; border-top: 1px dashed var(--background-modifier-border); font-size: var(--font-ui-smaller); color: var(--text-faint); text-align: center; }
+.swrpg-databar { font-size: var(--font-ui-smaller); color: var(--text-faint); }
+.swrpg-databar pre { max-height: 300px; overflow: auto; }

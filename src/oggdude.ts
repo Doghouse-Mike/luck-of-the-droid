@@ -68,6 +68,7 @@ export function importOggDude(xml: string, rules: Rules): { character: Character
   const doc = kid(parseXml(xml), "Character");
   if (!doc) throw new Error("Not an OggDude character file (no <Character> root).");
   const notes: string[] = [];
+  const ix = rules.ix;
   const desc = kid(doc, "Description");
   const c = newCharacter(txt(desc, "CharName") || txt(doc, "Name") || "Imported character");
   c.player = txt(desc, "PlayerName");
@@ -137,18 +138,21 @@ export function importOggDude(xml: string, rules: Rules): { character: Character
   }
 
   // Force powers & signature abilities: one purchase per bought box.
-  for (const p of kids(kid(doc, "ForcePowers"), "CharForcePower")) {
-    const bought = kids(kid(p, "ForceAbilities"), "CharForceAbility").filter((a) => yes(a, "Purchased"));
-    if (!bought.length) continue;
-    const name = K.forcePowers[txt(p, "Key")] ?? (txt(p, "Name") || txt(p, "Key"));
-    for (const a of bought) c.purchases.push({ kind: "force", name, detail: K.forceAbilityNames[txt(a, "Key")] ?? txt(a, "Key"), cost: int(a, "Cost") });
-  }
-  for (const p of kids(kid(doc, "SigAbilities"), "CharSigAbility")) {
-    const bought = kids(kid(p, "SigAbilityNodes"), "CharSigAbilityNode").filter((a) => yes(a, "Purchased"));
-    if (!bought.length) continue;
-    const name = K.signatures[txt(p, "Key")] ?? (txt(p, "Name") || txt(p, "Key"));
-    for (const a of bought) c.purchases.push({ kind: "signature", name, detail: K.sigNodeNames[txt(a, "Key")] ?? txt(a, "Key"), cost: int(a, "Cost") });
-  }
+  // With tree data the bought boxes map by (row, col); without it they become hand-priced purchases.
+  const powerImport = (kind: "force" | "signature", group: string, tag: string, nodeGroup: string, nodeTag: string, keyMap: Record<string, string>, nodeNames: Record<string, string>) => {
+    for (const p of kids(kid(doc, group), tag)) {
+      const bought = kids(kid(p, nodeGroup), nodeTag).filter((a) => yes(a, "Purchased"));
+      if (!bought.length) continue;
+      const name = keyMap[txt(p, "Key")] ?? (kind === "force" ? ix.forcePower : ix.signature).get(txt(p, "Name"))?.name ?? (txt(p, "Name") || txt(p, "Key"));
+      const tree = rules.powerTree(kind, name);
+      if (tree) {
+        const nodes = bought.map((a) => tree.nodes.find((n) => n.row === int(a, "Row") && int(a, "Col") >= n.col && int(a, "Col") < n.col + n.span)).filter((n) => !!n).map((n) => `${n.row},${n.col}`);
+        c.powers.push({ kind, name, nodes: [...new Set(nodes)] });
+      } else for (const a of bought) c.purchases.push({ kind, name, detail: nodeNames[txt(a, "Key")] ?? txt(a, "Key"), cost: int(a, "Cost") });
+    }
+  };
+  powerImport("force", "ForcePowers", "CharForcePower", "ForceAbilities", "CharForceAbility", K.forcePowers, K.forceAbilityNames);
+  powerImport("signature", "SigAbilities", "CharSigAbility", "SigAbilityNodes", "CharSigAbilityNode", K.signatures, K.sigNodeNames);
 
   // Experience: SpeciesRanks = species XP, StartingRanks = creation bonuses, PurchasedRanks = earned in play.
   const xr = kid(kid(doc, "Experience"), "ExperienceRanks");
@@ -181,10 +185,10 @@ export function importOggDude(xml: string, rules: Rules): { character: Character
       const key = txt(it, "ItemKey");
       if (!key) continue; // unarmed and similar innate entries
       const name = map[key];
-      const attachments = kids(kid(it, "PurchasedAttachments"), "CharItemAttachment").map((a) => K.attachments[txt(a, "AttachKey")] ?? txt(a, "AttachKey"));
+      const attachments = kids(kid(it, "PurchasedAttachments"), "CharItemAttachment").map((a) => ({ name: K.attachments[txt(a, "AttachKey")] ?? txt(a, "AttachKey") }));
       const base = { qty: int(it, "Count") || 1, equipped: yes(it, "Equipped") || yes(it, "Held"), attachments, notes: txt(it, "Notes") };
       if (name) c.inventory.push({ kind, name, ...base });
-      else { c.inventory.push({ kind: "custom", name: txt(it, "Rename") || key, ...base, notes: [`OggDude item ${key}`, base.notes].filter(Boolean).join(" — ") }); notes.push(`Item ${key} isn't in the vault — added as a custom item.`); }
+      else { c.inventory.push({ kind, custom: true, name: txt(it, "Rename") || key, ...base, notes: [`OggDude item ${key}`, base.notes].filter(Boolean).join(" — ") }); notes.push(`Item ${key} isn't in the vault — added as a custom item.`); }
     }
   }
 
@@ -262,19 +266,26 @@ export function exportOggDude(c: Character, rules: Rules): { xml: string; notes:
   });
   close(1, "Specializations");
 
-  // Force powers: only the basic power can be named reliably; upgrades are text in the vault.
-  open(1, "ForcePowers");
-  for (const name of [...new Set(c.purchases.filter((p) => p.kind === "force").map((p) => p.name))]) {
-    const key = rev.forcePowers[name];
-    if (!key) { notes.push(`Force power ${name} has no OggDude key — left out.`); continue; }
-    open(2, "CharForcePower"); el(3, "Key", key); el(3, "Name", name);
-    open(3, "ForceAbilities"); open(4, "CharForceAbility"); el(5, "Key", `${key}BASIC`); el(5, "Col", 0); el(5, "Row", 0); el(5, "Span", 4); el(5, "Cost", 10); el(5, "Purchased", true); close(4, "CharForceAbility"); close(3, "ForceAbilities");
-    close(2, "CharForcePower");
-    const ups = c.purchases.filter((p) => p.kind === "force" && p.name === name && !/basic/i.test(p.detail));
-    if (ups.length) notes.push(`${name}: ${ups.length} upgrade(s) need ticking in OggDude/RPG Sessions — only the basic power is exported.`);
-  }
-  close(1, "ForcePowers");
-  if (c.purchases.some((p) => p.kind === "signature")) notes.push("Signature abilities aren't exported; add them in OggDude/RPG Sessions.");
+  // Force powers & signature abilities: every box of the tree, with the bought ones ticked (as OggDude writes them).
+  const powerExport = (kind: "force" | "signature", group: string, tag: string, nodeGroup: string, nodeTag: string, rev: Record<string, string>) => {
+    open(1, group);
+    for (const p of c.powers.filter((x) => x.kind === kind)) {
+      const t = rules.powerTree(kind, p.name);
+      const key = t?.key || rev[p.name];
+      if (!t || !key) { notes.push(`${p.name} has no OggDude key — left out.`); continue; }
+      open(2, tag); el(3, "Key", key); el(3, "Name", p.name);
+      open(3, nodeGroup);
+      for (const n of t.nodes) {
+        open(4, nodeTag); el(5, "Key", n.key); el(5, "Col", n.col); el(5, "Row", n.row); el(5, "Span", n.span); el(5, "Cost", n.cost);
+        el(5, "Purchased", p.nodes.includes(`${n.row},${n.col}`)); close(4, nodeTag);
+      }
+      close(3, nodeGroup); close(2, tag);
+    }
+    close(1, group);
+  };
+  powerExport("force", "ForcePowers", "CharForcePower", "ForceAbilities", "CharForceAbility", rev.forcePowers);
+  powerExport("signature", "SigAbilities", "CharSigAbility", "SigAbilityNodes", "CharSigAbilityNode", rev.signatures);
+  for (const p of c.purchases.filter((x) => x.kind !== "other")) notes.push(`${p.name}${p.detail ? ` (${p.detail})` : ""} was priced by hand — add it in OggDude/RPG Sessions.`);
 
   const careerSkills = rules.careerSkills(c);
   open(1, "Skills");
@@ -319,13 +330,14 @@ export function exportOggDude(c: Character, rules: Rules): { xml: string; notes:
       if (!key) { notes.push(`${i.name} has no OggDude key — left out.`); continue; }
       open(2, tag); el(3, "ItemKey", key); el(3, "Key", guid()); el(3, "Equipped", i.equipped); el(3, "Count", i.qty);
       if (i.notes) el(3, "Notes", i.notes);
-      const att = i.attachments.map((a) => rev.attachments[a]).filter(Boolean);
+      if (i.custom) { notes.push(`Custom item "${i.name}" isn't exported.`); continue; }
+      const att = i.attachments.map((a) => rev.attachments[a.name]).filter(Boolean);
+      if (i.attachments.some((a) => Object.values(a.mods ?? {}).some(Boolean))) notes.push(`${i.name}: attachment modifications aren't exported.`);
       if (att.length) { open(3, "PurchasedAttachments"); for (const a of att) { open(4, "CharItemAttachment"); el(5, "AttachKey", a); close(4, "CharItemAttachment"); } close(3, "PurchasedAttachments"); }
       close(2, tag);
     }
     close(1, group);
   }
-  for (const i of c.inventory.filter((x) => x.kind === "custom")) notes.push(`Custom item "${i.name}" isn't exported.`);
 
   el(1, "Story", c.description.background);
   el(1, "Credits", c.credits);

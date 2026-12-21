@@ -17,9 +17,25 @@ talent and item to its wiki note.
   - **Talents**: clickable trees with their real connections.
   - **Force & other XP**, **Gear**, **Story** (Obligation, Duty, Morality, motivations, description) and
     **XP** (bonuses and the award log).
-- **Saving**: every change saves within a second. The sheet sits between `swrpg-sheet` markers. Anything
-  you write outside the markers is kept. The data is stored as JSON in a hidden `%% swrpg-character %%`
-  comment at the bottom.
+- **Saving**: every change saves within a second.
+  - The sheet sits between an **Edit in builder** button bar and an "end of generated sheet" divider. Both
+    are plugin-rendered code blocks, so no marker text shows in Live Preview.
+  - Anything you write below the divider, and any frontmatter properties you add, is kept.
+  - The data is a `swrpg-data` JSON block at the bottom, collapsed to one line in Obsidian.
+  - Notes in the older `<!-- -->` / `%%` format are migrated on the next save.
+- **Hand edits to the sheet**: the builder fingerprints the sheet it writes. If the sheet was changed since,
+  the next save asks you to choose one of:
+  - **Keep a copy, then update**: saves the edited note as "Jim rev b" (then rev c, …).
+  - **Overwrite**.
+  - **Don't save**: the builder shows that it's unsaved.
+- **Gear**:
+  - Each item is a card.
+  - **Custom items** (weapon, armour or gear) take full stats. Vault items can have stats overridden;
+    leave a box empty to use the vault's value.
+  - **Attachments** show their base modifiers and each modification option, with a stepper up to how
+    many times it can be installed.
+  - Damage, crit, qualities, encumbrance, soak and defence effects are applied to the item's stats.
+    Anything the builder can't turn into a number is listed under the item.
 - **Import / export**:
   - The builder's own JSON.
   - **OggDude XML**, which is also what **RPG Sessions** imports. RPG Sessions has no character export
@@ -37,6 +53,46 @@ talent and item to its wiki note.
 | **Pay for gear** | Deducts an item's price from credits when you add it. |
 | **Folder paths** | Where each kind of rules note lives. |
 | **Rules data pack** | *Save rules data pack* writes `compendium.json` into the plugin folder. With it, the builder works in a vault that doesn't hold the wiki; names then show as plain text. |
+
+## OggDude datasets
+
+*Import OggDude dataset* (a .zip export or a DataCustom folder; also in settings) adds:
+
+- talent tree connections,
+- Force power and signature ability trees,
+- content the wiki lacks.
+
+Datasets are stored as JSON in the plugin's `datasets/` folder and merged with the vault at load.
+
+**Merge rules** — the vault always wins:
+
+- **Same name, same talents box for box**: the dataset only fills gaps (connections, trees).
+- **One or two boxes differ** (usually a renamed talent): the connections are used, and the import
+  report names the differing boxes.
+- **More differences**: the dataset entry is added as a named variant, e.g. "Outlaw Tech (reSpec v1.2)".
+- **Not in the vault**: added as dataset-only. It shows as plain text, not a link.
+- **Superseded versions** in the same dataset are dropped; only the newest is kept.
+- **Talent keys** resolve across all imported datasets, because add-on sets refer to official talents
+  only by key.
+- **Homebrew vs official**: OggDude's `AddedItem` entries count as homebrew. reSpec entries follow the
+  reSpec switch.
+
+**Installed so far:**
+
+| Dataset | Contributes |
+|---|---|
+| OggDude official (Septaris/OggDudes-Custom-Dataset-SW) | 21 Force power trees and 38 signature ability trees |
+| reSpecialized Project (swrpgcommunity.com, Drive zip, Nov 2026) | 41 reSpec trees joined, 1 variant, 55 extra specialisations, reSpec Force powers |
+| Fires of Resistance (forum.swrpgcommunity.com/t/fires-of-resistance/493) | 4 Sequel-era homebrew trees |
+
+**Still with no tree data (no dataset exists):**
+
+- *Old Republic*: Acolyte, Blademaster, Cartel Dealer, Gladiator, Imperial Loyalist, Lord,
+  Mandalorian Crusader, Sorcerer.
+- *For Light and Life*: Beast Hunter, the Jedi Archivist/Explorer/Wayseeker, RDC
+  Navigator/Officer/Peacekeeper, Republic Diplomat, Shipwright (High Republic), Trader (High Republic).
+- *Heroes on Both Sides*: Temple Guardian.
+- The vault's own (older) Outlaw Tech (reSpec).
 
 ## Rules it applies (core rulebooks)
 
@@ -57,9 +113,12 @@ talent and item to its wiki note.
   - Soak = Brawn + worn armour + 1 per Enduring rank.
   - Defence = worn armour + 1 per Defensive rank.
   - Encumbrance threshold = 5 + Brawn. Worn armour counts 3 less.
+- **Force powers and signature abilities**:
+  - With a dataset tree, they're clickable trees: boxes span columns, costs come from the tree, and a box
+    must join the base ability.
+  - Force powers check the minimum Force rating.
+  - Without tree data they fall back to a hand-priced list.
 - **Not automated**:
-  - Force powers and signature abilities are a list where you enter each upgrade's cost. The wiki only
-    has their trees as images.
   - Talents with other choices keep the choice as free text.
 
 ## What it adds to the vault (branch `chargen-data`)
@@ -101,9 +160,11 @@ python3 -I tools/keymap.py  <OggDude DataCustom> "<vault>" src/oggdude-keys.json
   - Homebrew specialisations made in OggDude are skipped, with a warning.
   - If OggDude's "XP used" differs from the builder's total, the importer warns. In one 2016 file the
     gap was 5 XP that couldn't be explained.
+- **Force powers and signature abilities with tree data** export and import box by box.
+  - Zeroki, a real Force and Destiny sample, imports with its Move and Sense trees at exactly OggDude's
+    XP.
 - **Export limits**:
-  - Force powers export only their basic power; tick upgrades in OggDude or RPG Sessions.
-  - Signature abilities and custom items aren't exported.
+  - Hand-priced powers, custom items and attachment modifications aren't exported.
   - Items without an OggDude key are left out. The export lists everything that was left out.
 - **Not yet tested**: whether RPG Sessions accepts the builder's XML.
 

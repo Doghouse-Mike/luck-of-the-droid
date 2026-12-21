@@ -2,6 +2,8 @@
 // Numbers here are the core rulebooks' character creation & advancement rules.
 import { CHARS, CharKey, Index, Skill, Spec } from "./compendium";
 import type { Character } from "./model";
+import { itemStats } from "./items";
+import { connected, treeCost } from "./powers";
 
 export const CREATION_SKILL_CAP = 2;
 export const SKILL_CAP = 5;
@@ -130,28 +132,31 @@ export class Rules {
     for (const name of Object.keys(c.skills)) skills += this.skillXp(c, name, career.has(name));
     const specializations = c.specs.reduce((a, s) => a + s.cost, 0);
     const talents = c.specs.reduce((a, s) => a + s.talents.reduce((b, i) => b + talentCost(i), 0), 0);
-    const force = c.purchases.filter((p) => p.kind === "force").reduce((a, p) => a + p.cost, 0);
-    const signature = c.purchases.filter((p) => p.kind === "signature").reduce((a, p) => a + p.cost, 0);
+    const treeXp = (kind: "force" | "signature") => c.powers.filter((p) => p.kind === kind).reduce((a, p) => a + treeCost(this.powerTree(p.kind, p.name), p.nodes), 0);
+    const force = treeXp("force") + c.purchases.filter((p) => p.kind === "force").reduce((a, p) => a + p.cost, 0);
+    const signature = treeXp("signature") + c.purchases.filter((p) => p.kind === "signature").reduce((a, p) => a + p.cost, 0);
     const other = c.purchases.filter((p) => p.kind === "other").reduce((a, p) => a + p.cost, 0);
     const spent = characteristics + skills + specializations + talents + force + signature + other;
     const total = this.xpAvailableTotal(c);
     return { characteristics, skills, specializations, talents, force, signature, other, spent, total, available: total - spent };
   }
 
+  powerTree(kind: "force" | "signature", name: string) {
+    return (kind === "force" ? this.ix.forcePower.get(name) : this.ix.signature.get(name))?.tree;
+  }
+
   derived(c: Character) {
     const br = this.char(c, "brawn"), wil = this.char(c, "willpower");
     const sp = this.species(c);
     const r = (t: string) => this.ranksOf(c, t);
-    const worn = c.inventory.filter((i) => i.kind === "armour" && i.equipped).map((i) => this.ix.armour.get(i.name)).filter((a) => !!a);
+    const worn = c.inventory.filter((i) => i.kind === "armour" && i.equipped).map((i) => itemStats(i, this.ix));
     const armourSoak = worn.reduce((a, x) => a + x.soak, 0);
     const armourDef = worn.reduce((m, x) => Math.max(m, x.defense), 0);
     let enc = 0;
     for (const i of c.inventory) {
-      const e = i.kind === "weapon" ? this.ix.weapon.get(i.name)?.encumbrance
-        : i.kind === "armour" ? this.ix.armour.get(i.name)?.encumbrance
-          : i.kind === "gear" ? this.ix.gear.get(i.name)?.encumbrance : 0;
+      const e = itemStats(i, this.ix).encumbrance ?? 0;
       // Worn armour counts 3 less encumbrance than its listed value.
-      enc += Math.max(0, (e ?? 0) - (i.kind === "armour" && i.equipped ? 3 : 0)) * (i.qty || 1);
+      enc += Math.max(0, e - (i.kind === "armour" && i.equipped ? 3 : 0)) * (i.qty || 1);
     }
     return {
       wounds: (sp?.wound ?? 10) + br + 2 * r("Toughened talent") + c.bonuses.wounds,
@@ -205,6 +210,15 @@ export class Rules {
         if (cell?.talent === "Dedication talent" && !e.choices?.[i]) w.push(`${sp.name}: choose a characteristic for Dedication.`);
         if (this.ix.talent.get(cell?.talent ?? "")?.force && this.derived(c).forceRating < 1) w.push(`${sp.name}: "${cell?.label}" is a Force talent, but the character's Force rating is 0.`);
       }
+    }
+    const fr = this.derived(c).forceRating;
+    for (const p of c.powers) {
+      const t = this.powerTree(p.kind, p.name);
+      if (!t) { w.push(`${p.name}: no tree data any more (dataset removed?).`); continue; }
+      if (p.kind === "force" && p.nodes.length && fr < Math.max(1, t.minForceRating)) w.push(`${p.name} needs Force rating ${Math.max(1, t.minForceRating)}; the character has ${fr}.`);
+      const ok = connected(t, p.nodes);
+      for (const id of p.nodes) if (!ok.has(id)) w.push(`${p.name}: “${t.nodes.find((n) => `${n.row},${n.col}` === id)?.name ?? id}” isn't joined to the base ability.`);
+      if (p.kind === "signature" && p.nodes.length) w.push(`${p.name}: signature abilities need the bottom-row talents of an in-career specialisation that connect to it — check against the tree.`);
     }
     return w;
   }

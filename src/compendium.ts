@@ -1,6 +1,7 @@
 // Builds a game-data compendium from the SWRPG wiki vault's Markdown notes.
 // Pure: takes file paths + text, so it runs both inside Obsidian and under node tests.
 import { parse as parseYaml } from "yaml";
+import type { AbilityTree } from "./dataset";
 
 export const CHARS = ["brawn", "agility", "intellect", "cunning", "willpower", "presence"] as const;
 export type CharKey = (typeof CHARS)[number];
@@ -22,9 +23,11 @@ export interface Species {
   freeTalents: string[];        // chargen_free_talents — talent notes; "A | B" = choose one
   rules: string[];              // chargen_notes — anything else the builder should remind you of
 }
-export interface Career { name: string; note: string; skills: string[]; specs: string[]; signatures: string[]; books: string[]; }
+/** Set on entries that came only from an imported OggDude dataset (no vault note to link to). */
+export interface FromDataset { fromDataset?: string; }
+export interface Career extends FromDataset { name: string; note: string; skills: string[]; specs: string[]; signatures: string[]; books: string[]; }
 export interface TreeCell { talent: string; label: string; }
-export interface Spec {
+export interface Spec extends FromDataset {
   name: string; careers: string[]; universal: boolean; bonusSkills: string[];
   tree: TreeCell[]; // 20 cells, row-major, 4 per row
   /**
@@ -35,9 +38,9 @@ export interface Spec {
   homebrew: boolean;
   respec: boolean;
 }
-export interface Talent { name: string; display: string; activation: string; ranked: boolean; force: boolean; description: string; homebrew: boolean; }
-export interface ForcePower { name: string; upgrades: string[]; homebrew: boolean; }
-export interface Signature { name: string; careers: string[]; homebrew: boolean; }
+export interface Talent extends FromDataset { name: string; display: string; activation: string; ranked: boolean; force: boolean; description: string; homebrew: boolean; }
+export interface ForcePower extends FromDataset { name: string; upgrades: string[]; homebrew: boolean; respec?: boolean; tree?: AbilityTree; }
+export interface Signature extends FromDataset { name: string; careers: string[]; homebrew: boolean; respec?: boolean; tree?: AbilityTree; }
 export interface Weapon {
   name: string; skill: string; damage: number; addsBrawn: boolean; crit: number | null; range: string;
   encumbrance: number | null; hardPoints: number | null; price: number | null; rarity: number | null;
@@ -48,7 +51,34 @@ export interface Armour {
   price: number | null; rarity: number | null; restricted: boolean; homebrew: boolean;
 }
 export interface Gear { name: string; encumbrance: number | null; price: number | null; rarity: number | null; restricted: boolean; homebrew: boolean; }
-export interface Attachment { name: string; hardPoints: number | null; price: number | null; rarity: number | null; restricted: boolean; homebrew: boolean; }
+export interface ModOption { count: number; text: string; }
+export interface Attachment {
+  name: string; hardPoints: number | null; price: number | null; rarity: number | null; restricted: boolean; homebrew: boolean;
+  /** "Base Modifiers" text (wikilinks kept). */
+  base: string;
+  /** "Modification Options": how many times each can be installed, and what it does. */
+  options: ModOption[];
+}
+
+/** Split "1 Damage +1 Mod, 5 Item Quality ([[Blast]] +1) Mods." into options, ignoring commas inside () and [[ ]]. */
+export function parseModOptions(text: string): ModOption[] {
+  const t = text.trim().replace(/\.$/, "");
+  if (!t || /^none\b/i.test(t)) return [];
+  const parts: string[] = [];
+  let depth = 0, cur = "";
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (ch === "(" || ch === "[") depth++;
+    if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) { parts.push(cur); cur = ""; } else cur += ch;
+  }
+  parts.push(cur);
+  return parts.map((p) => p.trim().replace(/^"|"$/g, "")).filter(Boolean).map((p) => {
+    const m = /^(\d+)\s*x?\s+(.*?)(?:\s+Mods?)?\.?$/i.exec(p);
+    const text = (m ? m[2] : p).replace(/^"|"$/g, "").replace(/\s+Mods?(\s*\()/i, "$1").trim();
+    return { count: m ? Number(m[1]) : 1, text };
+  });
+}
 
 export interface Compendium {
   version: 1;
@@ -260,6 +290,8 @@ export function buildCompendium(files: SourceFile[], folders: FolderSettings = D
   const attachments: Attachment[] = pick(folders.attachments).map((n) => ({
     name: n.name, hardPoints: num(n.fm.hard_points_required), price: num(n.fm.price), rarity: num(n.fm.rarity),
     restricted: bool(n.fm.restricted), homebrew: bool(n.fm.homebrew),
+    base: (/^\*\*Base Modifiers:\*\*\s*(.*?)\\?$/m.exec(n.body)?.[1] ?? "").replace(/\[\^[^\]]+\]/g, "").trim(),
+    options: parseModOptions((/^\*\*Modification Options:\*\*\s*(.*?)\\?$/m.exec(n.body)?.[1] ?? "").replace(/\[\^[^\]]+\]/g, "")),
   }));
 
   const byName = <T extends { name: string }>(a: T[]) => a.sort((x, y) => x.name.localeCompare(y.name));

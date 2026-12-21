@@ -1,0 +1,91 @@
+// Effective stats of an owned item: vault stats (or custom ones), any manual overrides,
+// then attachments' base modifiers and installed modification options.
+import type { Index } from "./compendium";
+import type { Item } from "./model";
+
+export interface ItemStats {
+  skill: string; damage: number; addsBrawn: boolean; crit: number | null; range: string;
+  qualities: string[]; encumbrance: number | null; soak: number; defense: number; hardPoints: number | null;
+  price: number | null;
+  /** Attachment effects the builder couldn't turn into numbers, to show next to the item. */
+  notes: string[];
+}
+
+const unlink = (s: string) => s.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\*\*/g, "");
+
+/** Merge a quality like "Pierce 2" into a list, adding to an existing rating. */
+export function addQuality(list: string[], name: string, n: number | null) {
+  const i = list.findIndex((q) => q.toLowerCase().replace(/\s+\d+$/, "") === name.toLowerCase());
+  if (i < 0) { list.push(n == null ? name : `${name} ${n}`); return; }
+  const m = /^(.*?)\s+(\d+)$/.exec(list[i]);
+  if (m && n != null) list[i] = `${m[1]} ${Number(m[2]) + n}`;
+}
+
+/**
+ * Apply one effect text (an attachment's base modifiers, or one modification option) to the stats.
+ * Recognises the common forms; returns false when nothing could be applied so the text is shown instead.
+ */
+export function applyEffect(st: ItemStats, raw: string, times = 1): boolean {
+  const text = unlink(raw);
+  let hit = false;
+  for (const clause of text.split(/[,;]|\.\s/)) {
+    const c = clause.trim();
+    if (!c || /\b(versus|against|when|while|if|personal scale|planetary scale)\b/i.test(c)) continue;
+    let m: RegExpExecArray | null;
+    if ((m = /^Damage\s*([+-]\d+)/i.exec(c)) || (m = /increases? (?:the weapon'?s? )?(?:base )?damage by \+?(\d+)/i.exec(c))) { st.damage += Number(m[1]) * times; hit = true; }
+    else if ((m = /decreases? (?:the weapon'?s? )?(?:base )?damage by (\d+)/i.exec(c))) { st.damage -= Number(m[1]) * times; hit = true; }
+    else if ((m = /^(?:Critical|Crit)(?: Rating)?\s*-(\d+)/i.exec(c)) || (m = /(?:decreases?|reduces?|lowers?) (?:the weapon'?s? )?crit(?:ical)?(?: rating)? by (\d+)/i.exec(c))) {
+      if (st.crit != null) st.crit = Math.max(1, st.crit - Number(m[1]) * times); hit = true;
+    }
+    else if ((m = /^(?:Critical|Crit)(?: Rating)?\s*\+(\d+)/i.exec(c))) { if (st.crit != null) st.crit += Number(m[1]) * times; hit = true; }
+    else if ((m = /^Item Quality \(([A-Za-z' -]+?)\s*\+?(\d+)?\)/i.exec(c))) { for (let k = 0; k < times; k++) addQuality(st.qualities, m[1].trim(), m[2] ? Number(m[2]) : null); hit = true; }
+    else if ((m = /^(?:Encumbrance|ENC)\s*([+-]\d+)/i.exec(c))) { st.encumbrance = (st.encumbrance ?? 0) + Number(m[1]) * times; hit = true; }
+    else if ((m = /^Soak\s*\+(\d+)/i.exec(c)) || (m = /increases? (?:the armou?r'?s? )?soak(?: value)? by (\d+)/i.exec(c))) { st.soak += Number(m[1]) * times; hit = true; }
+    else if ((m = /^(?:Ranged |Melee )?Defen[cs]e\s*\+(\d+)/i.exec(c)) || (m = /increases? (?:the armou?r'?s? )?(?:ranged |melee )?defen[cs]e by (\d+)/i.exec(c))) { st.defense += Number(m[1]) * times; hit = true; }
+    else if ((m = /^(Accurate|Pierce|Vicious|Breach|Disorient|Stun|Ensnare|Knockdown|Defensive|Deflection|Blast|Burn|Concussive|Sunder|Superior|Cortosis|Inaccurate|Cumbersome|Unwieldy)\s*([+-]?\d+)?$/i.exec(c))) {
+      for (let k = 0; k < times; k++) addQuality(st.qualities, m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), m[2] ? Number(m[2]) : null); hit = true;
+    }
+    else if ((m = /(?:grants?|gains?|gives?) (?:the (?:weapon|armou?r) )?the ([A-Z][A-Za-z]+)(?: (\d+))? quality/i.exec(c))) { addQuality(st.qualities, m[1], m[2] ? Number(m[2]) : null); hit = true; }
+  }
+  return hit;
+}
+
+export function itemStats(i: Item, ix: Index): ItemStats {
+  const w = i.kind === "weapon" ? ix.weapon.get(i.name) : undefined;
+  const a = i.kind === "armour" ? ix.armour.get(i.name) : undefined;
+  const g = i.kind === "gear" ? ix.gear.get(i.name) : undefined;
+  const st: ItemStats = {
+    skill: w?.skill ?? "", damage: w?.damage ?? 0, addsBrawn: w?.addsBrawn ?? false, crit: w?.crit ?? null,
+    range: w?.range ?? "", qualities: [...(w?.special ?? [])], encumbrance: w?.encumbrance ?? a?.encumbrance ?? g?.encumbrance ?? null,
+    soak: a?.soak ?? 0, defense: a?.defense ?? 0, hardPoints: w?.hardPoints ?? a?.hardPoints ?? null,
+    price: w?.price ?? a?.price ?? g?.price ?? null, notes: [],
+  };
+  // Manual stats (custom items, or overrides on vault items).
+  const s = i.stats ?? {};
+  if (s.skill !== undefined) st.skill = s.skill;
+  if (s.damage !== undefined) st.damage = s.damage;
+  if (s.addsBrawn !== undefined) st.addsBrawn = s.addsBrawn;
+  if (s.crit !== undefined) st.crit = s.crit;
+  if (s.range !== undefined) st.range = s.range;
+  if (s.special !== undefined) st.qualities = s.special.split(",").map((x) => x.trim()).filter(Boolean);
+  if (s.encumbrance !== undefined) st.encumbrance = s.encumbrance;
+  if (s.soak !== undefined) st.soak = s.soak;
+  if (s.defense !== undefined) st.defense = s.defense;
+  if (s.hardPoints !== undefined) st.hardPoints = s.hardPoints;
+  if (s.price !== undefined) st.price = s.price;
+
+  for (const att of i.attachments) {
+    const def = ix.attachment.get(att.name);
+    if (!def) continue;
+    if (def.base && !applyEffect(st, def.base)) st.notes.push(`${att.name}: ${unlink(def.base)}`);
+    for (const [opt, n] of Object.entries(att.mods ?? {})) {
+      if (!n) continue;
+      if (!applyEffect(st, opt, n)) st.notes.push(`${att.name} mod${n > 1 ? ` ×${n}` : ""}: ${unlink(opt)}`);
+    }
+  }
+  return st;
+}
+
+export function hardPointsUsed(i: Item, ix: Index) {
+  return i.attachments.reduce((a, x) => a + (ix.attachment.get(x.name)?.hardPoints ?? 0), 0);
+}

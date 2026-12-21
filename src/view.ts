@@ -1,6 +1,9 @@
 import { FuzzySuggestModal, ItemView, Keymap, MarkdownRenderer, Notice, TFile, ViewStateResult, WorkspaceLeaf, debounce } from "obsidian";
 import { CHARS, CHAR_ABBR, CharKey, Skill, Spec } from "./compendium";
-import { Character, Item, Purchase, Tracked } from "./model";
+import { Character, Item, PowerEntry, Tracked } from "./model";
+import type { AbilityTree } from "./dataset";
+import { buyable, nodeId, treeCost } from "./powers";
+import { hardPointsUsed, itemStats } from "./items";
 import { CREATION_CHAR_CAP, CREATION_SKILL_CAP, Rules, SKILL_CAP, charStepCost, skillStepCost, talentCost } from "./rules";
 import { readCharacter } from "./store";
 import { dice } from "./sheet";
@@ -54,8 +57,12 @@ export class CharacterView extends ItemView {
   async onClose() { await this.flush(); }
 
   private async flush() {
-    if (this.file && this.c) await this.plugin.saveCharacter(this.file, this.c);
+    if (!this.file || !this.c) return;
+    const saved = await this.plugin.saveCharacter(this.file, this.c);
+    this.unsaved = !saved;
+    if (!saved) this.render();
   }
+  private unsaved = false;
 
   /** Call after every edit: re-render and queue a save. */
   changed() { this.render(); this.save(); }
@@ -151,6 +158,7 @@ export class CharacterView extends ItemView {
     stat("Enc", `${d.encumbrance}/${d.encThreshold}`, d.encumbrance > d.encThreshold ? "is-bad" : "");
     if (d.forceRating) stat("Force", d.forceRating);
 
+    if (this.unsaved) root.createDiv({ cls: "swrpg-warnings", text: "Not saved: the sheet has hand edits you chose not to overwrite. Your next change will ask again." });
     const warns = r.warnings(c);
     if (warns.length) {
       const det = root.createEl("details", { cls: "swrpg-warnings" });
@@ -284,22 +292,28 @@ export class CharacterView extends ItemView {
     const budget = c.freeCareerRanks + c.freeSpecRanks + c.speciesFreeRanks;
     el.createEl("h3", { text: `Skills` });
     el.createDiv({ cls: "swrpg-muted", text: `Free ranks used ${freeUsed} of ${budget}. Rank cap ${cap}${c.creationDone ? "" : " during creation"}. Career skills cost 5 × new rank; others +5.` });
+    // One table with fixed columns, so the three groups line up.
+    const t = el.createEl("table", { cls: "swrpg-skills" });
+    const cols = t.createEl("colgroup");
+    for (const w of ["34%", "9%", "14%", "14%", "7%", "7%", "15%"]) cols.createEl("col").style.width = w;
+    const h = t.createEl("thead").createEl("tr");
+    for (const x of ["Skill", "Career", "Free", "Bought", "Rank", "Next", "Dice"]) h.createEl("th", { text: x });
+    const body = t.createEl("tbody");
     for (const type of ["General", "Combat", "Knowledge"] as const) {
-      const t = el.createEl("table", { cls: "swrpg-skills" });
-      const h = t.createEl("tr");
-      for (const x of [`${type}`, "Career", "Free", "Bought", "Rank", "Next", "Dice"]) h.createEl("th", { text: x });
-      for (const s of r.ix.c.skills.filter((x) => x.type === type)) this.skillRow(t, c, r, s, career.has(s.name), cap);
+      body.createEl("tr", { cls: "swrpg-group" }).createEl("td", { text: type, attr: { colspan: "7" } });
+      for (const s of r.ix.c.skills.filter((x) => x.type === type)) this.skillRow(body, c, r, s, career.has(s.name), cap);
     }
   }
 
   private skillRow(t: HTMLElement, c: Character, r: Rules, s: Skill, isCareer: boolean, cap: number) {
-    const e = (c.skills[s.name] ??= {});
+    const e = c.skills[s.name] ?? {};
+    const edit = (f: (x: typeof e) => void) => { c.skills[s.name] = e; f(e); };
     const rank = r.skillRank(c, s.name);
     const tr = t.createEl("tr", { cls: rank ? "is-trained" : "" });
     const n = tr.createEl("td");
     this.link(n, s.name, s.display);
     n.createSpan({ text: ` (${CHAR_ABBR[s.char]})`, cls: "swrpg-muted" });
-    const cc = tr.createEl("td");
+    const cc = tr.createEl("td", { cls: "swrpg-center" });
     const box = cc.createEl("input", { type: "checkbox" });
     box.checked = isCareer;
     const extra = c.extraCareerSkills.includes(s.name);
@@ -309,10 +323,10 @@ export class CharacterView extends ItemView {
       c.extraCareerSkills = box.checked ? [...c.extraCareerSkills, s.name] : c.extraCareerSkills.filter((x) => x !== s.name);
       this.changed();
     };
-    this.stepper(tr.createEl("td"), e.free ?? 0, (v) => { e.free = v; }, 0, 2);
-    this.stepper(tr.createEl("td"), e.bought ?? 0, (v) => { e.bought = v; }, 0, Math.max(0, cap - (e.free ?? 0)));
-    tr.createEl("td", { text: String(rank || "") });
-    tr.createEl("td", { text: rank < cap ? `${skillStepCost(rank + 1, isCareer)}` : "—", cls: "swrpg-muted" });
+    this.stepper(tr.createEl("td"), e.free ?? 0, (v) => edit((x) => (x.free = v)), 0, 2);
+    this.stepper(tr.createEl("td"), e.bought ?? 0, (v) => edit((x) => (x.bought = v)), 0, Math.max(0, cap - (e.free ?? 0)));
+    tr.createEl("td", { text: String(rank || "–"), cls: "swrpg-center" });
+    tr.createEl("td", { text: rank < cap ? `${skillStepCost(rank + 1, isCareer)}` : "max", cls: "swrpg-muted swrpg-center" });
     const p = r.skillPool(c, s);
     tr.createEl("td", { text: dice(p.proficiency, p.ability) });
   }
@@ -334,8 +348,8 @@ export class CharacterView extends ItemView {
       const sec = el.createDiv({ cls: "swrpg-spec" });
       const h = sec.createDiv({ cls: "swrpg-spec-head" });
       const title = h.createEl("h3");
-      this.link(title, e.name);
-      h.createSpan({ cls: "swrpg-muted", text: si === 0 ? "starting" : `${e.cost} XP` });
+      if (sp && !sp.fromDataset) this.link(title, e.name); else title.setText(e.name);
+      h.createSpan({ cls: "swrpg-muted", text: `${si === 0 ? "starting" : `${e.cost} XP`}${sp?.fromDataset ? ` · from ${sp.fromDataset}` : ""}` });
       if (sp) {
         const bonus = h.createSpan({ cls: "swrpg-muted" });
         bonus.createSpan({ text: " · bonus career skills: " });
@@ -373,7 +387,7 @@ export class CharacterView extends ItemView {
         if (t?.activation) top.createSpan({ text: t.activation.replace(/^Active \((.*)\)$/, "$1"), cls: "swrpg-talent-act" });
         if (t?.force) top.createSpan({ text: "Force", cls: "swrpg-talent-act" });
         const nm = box.createDiv({ cls: "swrpg-talent-name" });
-        if (t) this.link(nm, cell.talent, cell.label); else nm.setText(cell.label);
+        if (t && !t.fromDataset) this.link(nm, cell.talent, cell.label); else nm.setText(cell.label);
         if (owned && t?.ranked) box.createDiv({ cls: "swrpg-muted", text: `rank ${ranks.get(cell.talent)?.ranks ?? 1} total` });
         if (t?.description) box.title = t.description.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_m, a: string, b: string) => b || a).slice(0, 600);
         if (owned && cell.talent === "Dedication talent") {
@@ -408,42 +422,102 @@ export class CharacterView extends ItemView {
 
   private force(el: HTMLElement, c: Character, r: Rules) {
     const ix = r.ix;
+    const fr = r.derived(c).forceRating;
     const add = el.createDiv({ cls: "swrpg-row" });
-    this.button(add, "Force power…", () => this.pick(ix.c.forcePowers.filter((p) => this.plugin.opts.homebrew || !p.homebrew), (p) => p.name,
-      (p) => c.purchases.push({ kind: "force", name: p.name, detail: "Basic power", cost: 10 }), "Force power…"));
-    this.button(add, "Signature ability…", () => this.pick(ix.c.signatures.filter((p) => this.plugin.opts.homebrew || !p.homebrew), (p) => `${p.name}${p.careers.length ? ` — ${p.careers.join(", ")}` : ""}`,
-      (p) => c.purchases.push({ kind: "signature", name: p.name, detail: "Base ability", cost: 30 }), "Signature ability…"));
+    const owned = new Set(c.powers.map((p) => `${p.kind}:${p.name}`));
+    const addPower = (kind: "force" | "signature", name: string, tree: boolean) => {
+      if (tree) c.powers.push({ kind, name, nodes: [] });
+      else c.purchases.push({ kind, name, detail: kind === "force" ? "Basic power" : "Base ability", cost: kind === "force" ? 10 : 30 });
+    };
+    this.button(add, "Force power…", () => this.pick(ix.c.forcePowers.filter((p) => !owned.has(`force:${p.name}`)),
+      (p) => `${p.name}${p.tree ? "" : " (no tree data — priced by hand)"}${p.fromDataset ? ` · ${p.fromDataset}` : ""}`,
+      (p) => addPower("force", p.name, !!p.tree), "Force power…"), "mod-cta");
+    this.button(add, "Signature ability…", () => this.pick(ix.c.signatures.filter((p) => !owned.has(`signature:${p.name}`)),
+      (p) => `${p.name}${p.careers.length ? ` — ${p.careers.join(", ")}` : ""}${p.tree ? "" : " (no tree data)"}${p.fromDataset ? ` · ${p.fromDataset}` : ""}`,
+      (p) => addPower("signature", p.name, !!p.tree), "Signature ability…"));
     this.button(add, "Other XP spend", () => { c.purchases.push({ kind: "other", name: "", detail: "", cost: 0 }); this.changed(); });
-    el.createDiv({ cls: "swrpg-muted", text: "Force power trees aren't in the vault's data, so enter each upgrade's cost from the power's tree image (linked)." });
+    add.createSpan({ cls: "swrpg-muted", text: `Force rating ${fr}. Click a box to buy or refund it.` });
 
-    const groups: [Purchase["kind"], string][] = [["force", "Force powers"], ["signature", "Signature abilities"], ["other", "Other"]];
-    for (const [kind, title] of groups) {
-      const items = c.purchases.filter((p) => p.kind === kind);
-      if (!items.length) continue;
-      el.createEl("h3", { text: title });
-      const names = [...new Set(items.map((p) => p.name))];
-      for (const name of names) {
-        const box = el.createDiv({ cls: "swrpg-card" });
-        const hd = box.createDiv({ cls: "swrpg-row" });
-        if (kind === "force" && ix.forcePower.has(name) || kind === "signature" && ix.signature.has(name)) this.link(hd.createEl("strong"), name);
-        else if (kind === "other") { /* named per row */ } else hd.createEl("strong", { text: name });
-        const fp = kind === "force" ? ix.forcePower.get(name) : undefined;
+    for (const p of c.powers) {
+      const t = r.powerTree(p.kind, p.name);
+      const sec = el.createDiv({ cls: "swrpg-spec" });
+      const h = sec.createDiv({ cls: "swrpg-spec-head" });
+      const title = h.createEl("h3");
+      const entry = p.kind === "force" ? ix.forcePower.get(p.name) : ix.signature.get(p.name);
+      if (entry && !entry.fromDataset) this.link(title, p.name); else title.setText(p.name);
+      h.createSpan({ cls: "swrpg-muted", text: `${p.kind === "force" ? "Force power" : "Signature ability"} · ${treeCost(t, p.nodes)} XP${t?.minForceRating ? ` · needs Force rating ${t.minForceRating}` : ""}` });
+      this.button(h, "Remove", () => {
+        if (p.nodes.length && !confirm(`Remove ${p.name} and its ${p.nodes.length} bought boxes?`)) return;
+        c.powers.splice(c.powers.indexOf(p), 1); this.changed();
+      }, "mod-warning");
+      if (!t) { sec.createDiv({ text: "No tree data (was its dataset removed?)." }); continue; }
+      this.abilityTree(sec, p, t);
+    }
+
+    const manual = c.purchases;
+    if (manual.length) {
+      el.createEl("h3", { text: "Priced by hand" });
+      el.createDiv({ cls: "swrpg-muted", text: "Force powers and signature abilities without tree data, and any other XP spend." });
+      for (const p of manual) {
+        const row = el.createDiv({ cls: "swrpg-row swrpg-card" });
+        row.createSpan({ cls: "swrpg-badge", text: p.kind });
+        const known = p.kind === "force" ? ix.forcePower.get(p.name) : p.kind === "signature" ? ix.signature.get(p.name) : undefined;
+        if (known && !known.fromDataset) this.link(row.createEl("strong"), p.name);
+        else this.text(row, p.name, (v) => (p.name = v), "What was bought");
+        const fp = p.kind === "force" ? ix.forcePower.get(p.name) : undefined;
         if (fp?.upgrades.length) {
-          const s = hd.createEl("select");
-          s.createEl("option", { text: "Add upgrade…", value: "" });
-          fp.upgrades.forEach((u, i) => s.createEl("option", { text: u.length > 90 ? u.slice(0, 90) + "…" : u, value: String(i) }));
-          s.onchange = () => { const u = fp.upgrades[Number(s.value)]; if (u) { c.purchases.push({ kind, name, detail: u, cost: 5 }); this.changed(); } };
-        } else if (kind !== "other") {
-          this.button(hd, "Add upgrade", () => { c.purchases.push({ kind, name, detail: "", cost: 10 }); this.changed(); });
+          const sel = row.createEl("select");
+          sel.createEl("option", { text: p.detail || "Upgrade…", value: "" });
+          fp.upgrades.forEach((u, i) => sel.createEl("option", { text: u.length > 80 ? u.slice(0, 80) + "…" : u, value: String(i) }));
+          sel.onchange = () => { const u = fp.upgrades[Number(sel.value)]; if (u) { p.detail = u; this.changed(); } };
+        } else this.text(row, p.detail, (v) => (p.detail = v), "Upgrade / detail").addClass("swrpg-grow");
+        this.num(row, p.cost, (v) => (p.cost = v));
+        row.createSpan({ text: "XP", cls: "swrpg-muted" });
+        if (p.kind !== "other") this.button(row, "+ upgrade", () => { manual.push({ kind: p.kind, name: p.name, detail: "", cost: 5 }); this.changed(); });
+        this.button(row, "✕", () => { manual.splice(manual.indexOf(p), 1); this.changed(); });
+      }
+    }
+  }
+
+  private abilityTree(sec: HTMLElement, p: PowerEntry, t: AbilityTree) {
+    const grid = sec.createDiv({ cls: "swrpg-tree" });
+    const strict = this.plugin.opts.strictTrees;
+    const rows = Math.max(...t.nodes.map((n) => n.row)) + 1;
+    for (const n of t.nodes) {
+      const id = nodeId(n);
+      const owned = p.nodes.includes(id);
+      const ok = buyable(t, p.nodes, n);
+      const box = grid.createDiv({ cls: `swrpg-talent swrpg-power ${owned ? "is-owned" : ok ? "is-open" : "is-locked"}` });
+      box.style.gridRow = String(n.row * 2 + 1);
+      box.style.gridColumn = `${n.col * 2 + 1} / span ${n.span * 2 - 1}`;
+      const top = box.createDiv({ cls: "swrpg-talent-top" });
+      top.createSpan({ text: `${n.cost}`, cls: "swrpg-talent-cost" });
+      box.createDiv({ cls: "swrpg-talent-name", text: n.name });
+      if (n.description) {
+        const d = box.createDiv({ cls: "swrpg-power-desc" });
+        void MarkdownRenderer.render(this.app, n.description, d, this.file?.path ?? "", this);
+      }
+      box.onclick = (ev) => {
+        if ((ev.target as HTMLElement).closest("a")) return;
+        if (owned) p.nodes = p.nodes.filter((x) => x !== id);
+        else {
+          if (strict && !ok) { new Notice("Not joined to a box you own."); return; }
+          p.nodes.push(id);
         }
-        for (const p of items.filter((x) => x.name === name)) {
-          const row = box.createDiv({ cls: "swrpg-row" });
-          if (kind === "other") this.text(row, p.name, (v) => (p.name = v), "What was bought");
-          this.text(row, p.detail, (v) => (p.detail = v), "Upgrade / detail").addClass("swrpg-grow");
-          this.num(row, p.cost, (v) => (p.cost = v));
-          row.createSpan({ text: "XP", cls: "swrpg-muted" });
-          this.button(row, "✕", () => { c.purchases.splice(c.purchases.indexOf(p), 1); this.changed(); });
-        }
+        this.changed();
+      };
+    }
+    // Connectors between different boxes.
+    for (let r = 0; r < rows; r++) for (let c = 0; c < 4; c++) {
+      const here = t.nodes.find((n) => n.row === r && c >= n.col && c < n.col + n.span);
+      if (!here) continue;
+      if (c < 3 && t.right[r]?.[c]) {
+        const next = t.nodes.find((n) => n.row === r && c + 1 >= n.col && c + 1 < n.col + n.span);
+        if (next && next !== here) this.connector(grid, r * 2 + 1, c * 2 + 2, "h", true, p.nodes.includes(nodeId(here)) && p.nodes.includes(nodeId(next)));
+      }
+      if (r < rows - 1) {
+        const below = t.nodes.find((n) => n.row === r + 1 && c >= n.col && c < n.col + n.span);
+        if (below) this.connector(grid, r * 2 + 2, c * 2 + 1, "v", !!t.down[r]?.[c], p.nodes.includes(nodeId(here)) && p.nodes.includes(nodeId(below)));
       }
     }
   }
@@ -463,46 +537,132 @@ export class CharacterView extends ItemView {
     this.button(top, "Weapon…", () => this.pick(ix.c.weapons.filter((w) => hb || !w.homebrew), (w) => `${w.name} — ${w.skill}, dmg ${w.addsBrawn ? "+" : ""}${w.damage}, crit ${w.crit ?? "—"}, ${w.range} · ${money(w.price)} cr${w.restricted ? " (R)" : ""}`, (w) => addItem("weapon", w.name, w.price), "Weapon…"));
     this.button(top, "Armour…", () => this.pick(ix.c.armour.filter((w) => hb || !w.homebrew), (a) => `${a.name} — soak ${a.soak}, def ${a.defense} · ${money(a.price)} cr`, (a) => addItem("armour", a.name, a.price), "Armour…"));
     this.button(top, "Gear…", () => this.pick(ix.c.gear.filter((w) => hb || !w.homebrew), (g) => `${g.name} · ${money(g.price)} cr`, (g) => addItem("gear", g.name, g.price), "Gear…"));
-    this.button(top, "Custom item", () => { c.inventory.push({ kind: "custom", name: "New item", qty: 1, equipped: false, attachments: [], notes: "" }); this.changed(); });
-    if (pay) el.createDiv({ cls: "swrpg-muted", text: "Adding an item deducts its price (turn off in settings). Removing doesn't refund." });
+    const custom = top.createEl("select");
+    custom.createEl("option", { text: "Custom item…", value: "" });
+    for (const k of ["weapon", "armour", "gear"]) custom.createEl("option", { text: `Custom ${k}`, value: k });
+    custom.onchange = () => {
+      const kind = custom.value as Item["kind"];
+      if (!kind) return;
+      c.inventory.push({ kind, custom: true, name: `New ${kind}`, qty: 1, equipped: kind !== "gear", attachments: [], notes: "",
+        stats: kind === "weapon" ? { skill: "Ranged (Light)", damage: 5, crit: 3, range: "Medium", special: "", encumbrance: 1, hardPoints: 0 }
+          : kind === "armour" ? { soak: 1, defense: 0, encumbrance: 1, hardPoints: 0 } : { encumbrance: 1 } });
+      this.openStats.add(c.inventory.length - 1);
+      this.changed();
+    };
+    if (pay) el.createDiv({ cls: "swrpg-muted", text: "Adding an item or attachment deducts its price (turn off in settings). Removing doesn't refund." });
 
-    const t = el.createEl("table", { cls: "swrpg-gear" });
-    const h = t.createEl("tr");
-    for (const x of ["Item", "Stats", "Qty", "Equipped", "Attachments", "Notes", ""]) h.createEl("th", { text: x });
-    for (const i of c.inventory) {
-      const tr = t.createEl("tr");
-      const n = tr.createEl("td");
-      if (i.kind === "custom") this.text(n, i.name, (v) => (i.name = v));
-      else this.link(n, i.name);
-      const st = tr.createEl("td", { cls: "swrpg-muted" });
-      if (i.kind === "weapon") {
-        const w = ix.weapon.get(i.name);
-        if (w) {
-          const s = ix.findSkill(w.skill);
-          const p = s ? r.skillPool(c, s) : null;
-          st.setText(`${s?.display ?? w.skill} · dmg ${w.addsBrawn ? r.char(c, "brawn") + w.damage : w.damage} · crit ${w.crit ?? "—"} · ${w.range}${w.special.length ? ` · ${w.special.join(", ")}` : ""} ${p ? dice(p.proficiency, p.ability) : ""}`);
-        }
-      } else if (i.kind === "armour") {
-        const a = ix.armour.get(i.name);
-        if (a) st.setText(`soak ${a.soak} · def ${a.defense} · enc ${a.encumbrance ?? "—"}`);
-      } else if (i.kind === "gear") {
-        const g = ix.gear.get(i.name);
-        if (g) st.setText(`enc ${g.encumbrance ?? "—"}`);
-      }
-      this.num(tr.createEl("td"), i.qty, (v) => (i.qty = Math.max(1, v)), "swrpg-num tiny");
-      const eq = tr.createEl("td").createEl("input", { type: "checkbox" });
-      eq.checked = i.equipped;
-      eq.onchange = () => { i.equipped = eq.checked; this.changed(); };
-      const at = tr.createEl("td");
-      i.attachments.forEach((a, ai) => {
-        const chip = at.createSpan({ cls: "swrpg-chip" });
-        this.link(chip, a);
-        this.button(chip, "✕", () => { i.attachments.splice(ai, 1); this.changed(); });
-      });
-      if (i.kind !== "gear") this.button(at, "+", () => this.pick(ix.c.attachments.filter((w) => hb || !w.homebrew), (a) => `${a.name} — ${a.hardPoints ?? "?"} HP · ${money(a.price)} cr`, (a) => { i.attachments.push(a.name); if (pay && a.price) c.credits -= a.price; }, "Attachment…"));
-      this.text(tr.createEl("td"), i.notes, (v) => (i.notes = v));
-      this.button(tr.createEl("td"), "✕", () => { c.inventory.splice(c.inventory.indexOf(i), 1); this.changed(); });
+    for (const kind of ["weapon", "armour", "gear"] as const) {
+      const list = c.inventory.filter((i) => i.kind === kind);
+      if (!list.length) continue;
+      el.createEl("h3", { text: kind === "weapon" ? "Weapons" : kind === "armour" ? "Armour" : "Gear" });
+      for (const i of list) this.itemCard(el, c, r, i, pay);
     }
+  }
+
+  /** Inventory rows whose stats editor is open (by index). */
+  private openStats = new Set<number>();
+
+  private itemCard(el: HTMLElement, c: Character, r: Rules, i: Item, pay: boolean) {
+    const ix = r.ix;
+    const idx = c.inventory.indexOf(i);
+    const st = itemStats(i, ix);
+    const card = el.createDiv({ cls: "swrpg-card swrpg-item" });
+    const hd = card.createDiv({ cls: "swrpg-row" });
+    if (i.custom) this.text(hd, i.name, (v) => (i.name = v)).addClass("swrpg-item-name");
+    else this.link(hd.createEl("strong"), i.name);
+    if (i.custom) hd.createSpan({ cls: "swrpg-badge", text: "custom" });
+    const q = hd.createSpan({ cls: "swrpg-muted", text: "qty " });
+    this.num(q, i.qty, (v) => (i.qty = Math.max(1, v)), "swrpg-num tiny");
+    const eqL = hd.createEl("label", { cls: "swrpg-toggle", text: i.kind === "armour" ? "worn" : i.kind === "weapon" ? "equipped" : "carried" });
+    const eq = eqL.createEl("input", { type: "checkbox" });
+    eqL.prepend(eq);
+    eq.checked = i.equipped;
+    eq.onchange = () => { i.equipped = eq.checked; this.changed(); };
+    const spacer = hd.createDiv({ cls: "swrpg-grow" }); void spacer;
+    this.button(hd, this.openStats.has(idx) ? "Hide stats" : i.custom ? "Edit stats" : "Override stats", () => {
+      if (this.openStats.has(idx)) this.openStats.delete(idx); else this.openStats.add(idx);
+      this.render();
+    });
+    this.button(hd, "✕", () => { c.inventory.splice(idx, 1); this.openStats.clear(); this.changed(); });
+
+    // Effective stats line
+    const line = card.createDiv({ cls: "swrpg-muted" });
+    if (i.kind === "weapon") {
+      const s = ix.findSkill(st.skill);
+      const p = s ? r.skillPool(c, s) : null;
+      line.setText(`${s?.display ?? (st.skill || "no skill")} · damage ${st.addsBrawn ? `${r.char(c, "brawn") + st.damage} (Br+${st.damage})` : st.damage} · crit ${st.crit ?? "—"} · ${st.range || "—"}` +
+        `${st.qualities.length ? ` · ${st.qualities.join(", ")}` : ""} · enc ${st.encumbrance ?? "—"} ${p ? dice(p.proficiency, p.ability) : ""}`);
+    } else if (i.kind === "armour") line.setText(`soak ${st.soak} · defence ${st.defense} · enc ${st.encumbrance ?? "—"}${st.qualities.length ? ` · ${st.qualities.join(", ")}` : ""}`);
+    else line.setText(`enc ${st.encumbrance ?? "—"}`);
+    for (const n of st.notes) card.createDiv({ cls: "swrpg-muted swrpg-item-note", text: `• ${n}` });
+
+    if (this.openStats.has(idx)) this.statsEditor(card, i);
+
+    // Notes
+    const nr = card.createDiv({ cls: "swrpg-row" });
+    this.text(nr, i.notes, (v) => (i.notes = v), "Notes").addClass("swrpg-grow");
+
+    // Attachments (weapons and armour have hard points; gear rarely does, but allow it)
+    if (i.kind === "gear" && !i.attachments.length && !st.hardPoints) return;
+    const used = hardPointsUsed(i, ix);
+    const ah = card.createDiv({ cls: "swrpg-row" });
+    ah.createSpan({ text: `Attachments — hard points ${used} / ${st.hardPoints ?? "?"}`, cls: used > (st.hardPoints ?? 99) ? "swrpg-bad" : "swrpg-muted" });
+    this.button(ah, "Add attachment…", () => this.pick(ix.c.attachments.filter((w) => this.plugin.opts.homebrew || !w.homebrew),
+      (a) => `${a.name} — ${a.hardPoints ?? "?"} HP · ${a.price == null ? "?" : a.price.toLocaleString("en-GB")} cr${a.options.length ? ` · ${a.options.length} mod option${a.options.length > 1 ? "s" : ""}` : ""}`,
+      (a) => { i.attachments.push({ name: a.name, mods: {} }); if (pay && a.price) c.credits -= a.price; }, "Attachment…"));
+    for (const [ai, att] of i.attachments.entries()) {
+      const def = ix.attachment.get(att.name);
+      const box = card.createDiv({ cls: "swrpg-attachment" });
+      const row = box.createDiv({ cls: "swrpg-row" });
+      if (def) this.link(row.createEl("strong"), att.name); else row.createEl("strong", { text: att.name });
+      if (def?.hardPoints != null) row.createSpan({ cls: "swrpg-muted", text: `${def.hardPoints} HP` });
+      row.createDiv({ cls: "swrpg-grow" });
+      this.button(row, "✕", () => { i.attachments.splice(ai, 1); this.changed(); });
+      if (def?.base) this.md(box, `**Base:** ${def.base}`);
+      if (def?.options.length) {
+        const mods = box.createDiv({ cls: "swrpg-mods" });
+        mods.createDiv({ cls: "swrpg-muted", text: "Modifications (each needs a Mechanics check to install):" });
+        for (const o of def.options) {
+          const mr = mods.createDiv({ cls: "swrpg-row" });
+          this.stepper(mr, att.mods?.[o.text] ?? 0, (v) => { (att.mods ??= {})[o.text] = v; if (!v) delete att.mods[o.text]; }, 0, o.count);
+          mr.createSpan({ cls: "swrpg-muted", text: `of ${o.count}` });
+          this.md(mr, o.text).addClass("swrpg-grow");
+        }
+      }
+    }
+  }
+
+  private statsEditor(card: HTMLElement, i: Item) {
+    const s = (i.stats ??= {});
+    const box = card.createDiv({ cls: "swrpg-grid3 swrpg-stats" });
+    const numField = (label: string, key: "damage" | "crit" | "encumbrance" | "soak" | "defense" | "hardPoints" | "price") => {
+      const f = this.field(box, label);
+      const inp = f.createEl("input", { type: "number", cls: "swrpg-num", value: s[key] == null ? "" : String(s[key]) });
+      inp.placeholder = i.custom ? "" : "from vault";
+      inp.onchange = () => { if (inp.value === "") delete s[key]; else s[key] = Number(inp.value); this.changed(); };
+    };
+    const textField = (label: string, key: "skill" | "range" | "special", placeholder: string) => {
+      const f = this.field(box, label);
+      const inp = f.createEl("input", { type: "text", cls: "swrpg-text", value: s[key] ?? "" });
+      inp.placeholder = i.custom ? placeholder : "from vault";
+      inp.onchange = () => { if (inp.value === "") delete s[key]; else s[key] = inp.value; this.changed(); };
+    };
+    if (i.kind === "weapon") {
+      textField("Skill", "skill", "Ranged (Light)");
+      numField("Damage", "damage");
+      const f = this.field(box, "Adds Brawn");
+      const cb = f.createEl("input", { type: "checkbox" });
+      cb.checked = !!s.addsBrawn;
+      cb.onchange = () => { s.addsBrawn = cb.checked; this.changed(); };
+      numField("Crit", "crit");
+      textField("Range", "range", "Medium");
+      textField("Qualities (comma-separated)", "special", "Stun setting, Pierce 1");
+    }
+    if (i.kind === "armour") { numField("Soak", "soak"); numField("Defence", "defense"); }
+    numField("Encumbrance", "encumbrance");
+    if (i.kind !== "gear") numField("Hard points", "hardPoints");
+    numField("Price", "price");
+    if (!i.custom) card.createDiv({ cls: "swrpg-muted", text: "Leave a box empty to use the vault's value." });
   }
 
   private trackedList(el: HTMLElement, title: string, list: Tracked[], placeholder: string) {

@@ -23,6 +23,13 @@ export function dice(proficiency: number, ability: number) {
   return "🟡".repeat(proficiency) + "🟢".repeat(ability) || "—";
 }
 
+/** The portrait line at the top of a sheet (vault image or URL), or nothing. */
+export function portraitMd(c: Character, width = 260): string[] {
+  const p = c.portrait?.trim();
+  if (!p) return [];
+  return [/^https?:\/\//i.test(p) ? `![${c.name}|${width}](${p})` : `![[${p}|${width}]]`, ""];
+}
+
 export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): string {
   const ix = rules.ix;
   // In a table cell the alias pipe must be escaped, or it splits the cell.
@@ -41,6 +48,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     career ? L(career.note, career.name) : c.career || "—",
     c.specs.map((s) => (ix.spec.get(s.name)?.fromDataset ? s.name : L(s.name))).join(", ") || "—",
   ].join(" · ");
+  out.push(...portraitMd(c));
   out.push(`> [!abstract] ${idLine}`);
   const meta = [c.player && `**Player:** ${c.player}`, `**Setting:** ${c.game}`, `**XP:** ${xp.total} earned · ${xp.available} unspent`, `**Credits:** ${c.credits.toLocaleString("en-GB")}`].filter(Boolean);
   out.push(`> ${meta.join(" · ")}`, "");

@@ -101,6 +101,8 @@ export interface Character {
   motivations: Motivation[];
   inventory: Item[];
   bonuses: { wounds: number; strain: number; soak: number; defMelee: number; defRanged: number };
+  /** Portrait: a vault path ("Characters/portraits/Jim.png") or an image URL. Shown at the top of the sheet. */
+  portrait?: string;
   /** Hash of the sheet as last generated, to detect hand edits before overwriting. */
   sheetHash?: string;
   description: Record<"gender" | "age" | "height" | "build" | "hair" | "eyes" | "features" | "background", string>;

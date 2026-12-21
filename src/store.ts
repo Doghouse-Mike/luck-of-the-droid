@@ -13,15 +13,39 @@ const DATA_RE = /```swrpg-data\n([\s\S]*?)\n```\n?|%%\s*swrpg-character\s*\n```j
 // Sheet: current blocks, or the older %% / <!-- --> markers (whose sheet also began with an swrpg-edit bar, or not).
 const SHEET_RE = /(?:```swrpg-edit\nswrpg-sheet:start[^\n]*\n```|<!-- swrpg-sheet:start[^>]*-->|%% swrpg-sheet:start[^\n]*%%)\n([\s\S]*?)(?:```swrpg-end\n[^\n]*\n```|<!-- swrpg-sheet:end -->|%% swrpg-sheet:end %%)\n?/;
 const FM_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
-const MANAGED = new Set(["swrpg-character", "swrpg-npc", "player", "species", "career", "specializations", "tags"]);
+const MANAGED = new Set(["swrpg-character", "swrpg-npc", "portrait", "player", "species", "career", "specializations", "tags"]);
 const MANAGED_NPC = new Set([...MANAGED, ...NPC_MANAGED]);
 
 export function isCharacterNote(text: string) { return DATA_RE.test(text); }
 
+/** The `portrait` property as a path or URL: quotes, [[ ]], aliases and ![]() wrappers removed. */
+export function portraitFromFrontmatter(text: string): string | undefined {
+  const fm = FM_RE.exec(text)?.[1];
+  const line = fm ? /^portrait:[ \t]*(.*)$/m.exec(fm) : null;
+  if (!line) return undefined;
+  let v = line[1].trim().replace(/^["']|["']$/g, "").trim();
+  v = v.replace(/^!?\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/, "$1").replace(/^!?\[[^\]]*\]\(([^)]+)\)$/, "$1");
+  return v;
+}
+
+/** True when the `portrait` property no longer matches the saved data (it was set by hand). */
+export function portraitChanged(text: string): boolean {
+  const fp = portraitFromFrontmatter(text);
+  if (fp === undefined) return false;
+  const m = DATA_RE.exec(text);
+  if (!m) return false;
+  try { return ((JSON.parse(m[1] ?? m[2]) as { portrait?: string }).portrait ?? "") !== fp; } catch { return false; }
+}
+
 export function readCharacter(text: string): Character | null {
   const m = DATA_RE.exec(text);
   if (!m) return null;
-  try { return normalise(JSON.parse(m[1] ?? m[2])); } catch { return null; }
+  let c: Character;
+  try { c = normalise(JSON.parse(m[1] ?? m[2])); } catch { return null; }
+  // The property wins, so setting it in Obsidian's Properties panel changes the portrait (empty = none).
+  const fp = portraitFromFrontmatter(text);
+  if (fp !== undefined) c.portrait = fp || undefined;
+  return c;
 }
 
 /** Small stable hash (FNV-1a) of the sheet text, to notice hand edits. */
@@ -53,10 +77,12 @@ function userFrontmatter(previous: string, managed = MANAGED): string[] {
 
 function frontmatter(c: Character, keep: string[], npcLines: string[]) {
   const q = (s: string) => JSON.stringify(s);
-  if (isNpc(c)) return ["---", "swrpg-character: true", "swrpg-npc: true", ...npcLines, "tags:", "  - swrpg/npc", ...keep, "---", ""].join("\n");
+  const portrait = c.portrait ? [`portrait: ${q(/^https?:\/\//i.test(c.portrait) ? c.portrait : `[[${c.portrait}]]`)}`] : [];
+  if (isNpc(c)) return ["---", "swrpg-character: true", "swrpg-npc: true", ...portrait, ...npcLines, "tags:", "  - swrpg/npc", ...keep, "---", ""].join("\n");
   return [
     "---",
     `swrpg-character: true`,
+    ...portrait,
     `player: ${q(c.player)}`,
     `species: ${q(c.species ? `[[${c.species}]]` : "")}`,
     `career: ${q(c.career)}`,

@@ -243,6 +243,7 @@ export class CharacterView extends ItemView {
 
   private npcProfile(el: HTMLElement, c: Character, n: NpcData, r: Rules) {
     const ix = r.ix;
+    this.portraitField(el, c);
     const top = el.createDiv({ cls: "swrpg-grid2" });
     const tf = this.field(top, "Adversary type").createEl("select");
     for (const t of ADVERSARY_TYPES) tf.createEl("option", { text: t, value: t });
@@ -377,8 +378,39 @@ export class CharacterView extends ItemView {
     this.text(this.field(el, "Background"), c.description.background, (v) => (c.description.background = v), "", true);
   }
 
+  /** Portrait: a vault image, an uploaded file (saved as an attachment) or a URL. */
+  private portraitField(el: HTMLElement, c: Character) {
+    const f = this.field(el, "Portrait");
+    const row = f.createDiv({ cls: "swrpg-portrait-row" });
+    const p = c.portrait?.trim();
+    if (p) {
+      const src = /^https?:\/\//i.test(p) ? p : (() => { const file = this.app.vault.getFileByPath(p); return file ? this.app.vault.getResourcePath(file) : ""; })();
+      if (src) row.createEl("img", { cls: "swrpg-portrait", attr: { src, alt: c.name } });
+      else row.createSpan({ cls: "swrpg-warnings", text: `Image not found: ${p}` });
+    }
+    const btns = row.createDiv({ cls: "swrpg-row" });
+    const IMG = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
+    this.button(btns, "Choose from vault…", () => this.pick(this.app.vault.getFiles().filter((x) => IMG.test(x.path)), (x) => x.path, (x) => { c.portrait = x.path; }, "Image…"));
+    this.button(btns, "Upload…", () => {
+      const input = createEl("input", { attr: { type: "file", accept: "image/*" } });
+      input.onchange = async () => {
+        const file = input.files?.[0];
+        if (!file || !this.file) return;
+        const path = await this.app.fileManager.getAvailablePathForAttachment(`${c.name} portrait.${file.name.split(".").pop() ?? "png"}`, this.file.path);
+        const saved = await this.app.vault.createBinary(path, await file.arrayBuffer());
+        c.portrait = saved.path;
+        this.changed();
+      };
+      input.click();
+    });
+    this.text(btns, /^https?:/i.test(p ?? "") ? p! : "", (v) => { if (v.trim()) c.portrait = v.trim(); }, "…or paste an image URL");
+    if (p) this.button(btns, "Remove", () => { c.portrait = undefined; this.changed(); });
+    f.createDiv({ cls: "swrpg-muted", text: "Shown at the top of the sheet and kept on every save. Also the note's `portrait` property, so you can set it there or use it in a Bases card view." });
+  }
+
   private basics(el: HTMLElement, c: Character, r: Rules) {
     const ix = r.ix;
+    this.portraitField(el, c);
     const grid = el.createDiv({ cls: "swrpg-grid2" });
     this.text(this.field(grid, "Player"), c.player, (v) => (c.player = v));
     const g = this.field(grid, "Setting").createEl("select");

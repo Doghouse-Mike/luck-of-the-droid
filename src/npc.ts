@@ -4,7 +4,7 @@ import { CHARS, CHAR_ABBR, CharKey, Index } from "./compendium";
 import { ADVERSARY_TYPES, AdversaryType, Character, Item, NpcData, isNpc, newNpc } from "./model";
 import { TWEAK_LABEL, itemStats } from "./items";
 import type { Rules } from "./rules";
-import { SheetOptions, dice, unlink } from "./sheet";
+import { SheetOptions, dice, portraitMd, unlink } from "./sheet";
 
 const CHAR_NAME: Record<CharKey, string> = { brawn: "Brawn", agility: "Agility", intellect: "Intellect", cunning: "Cunning", willpower: "Willpower", presence: "Presence" };
 
@@ -205,6 +205,7 @@ export function renderNpcSheet(c: Character, rules: Rules, opt: SheetOptions): s
 
   const id = [`**${n.type}**`, c.species ? (ix.species.has(c.species) ? L(c.species) : c.species) : "",
     minion ? `group of ${n.groupSize}` : "", n.template ? `based on ${opt.links && !n.template.startsWith("Star Wars Adversaries:") ? `[[${n.template}|${n.template.split("/").pop()}]]` : n.template.split("/").pop()}` : ""].filter(Boolean);
+  out.push(...portraitMd(c));
   out.push(`> [!abstract] ${id.join(" · ")}`, "");
 
   out.push(`| ${CHARS.map((k) => L(CHAR_NAME[k], CHAR_NAME[k], true)).join(" | ")} |`, `|${CHARS.map(() => ":-:").join("|")}|`);

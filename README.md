@@ -24,6 +24,10 @@ talent and item to its wiki note.
   - Anything you write below the divider, and any frontmatter properties you add, is kept.
   - The data is a `swrpg-data` JSON block at the bottom, collapsed to one line in Obsidian.
   - Notes in the older `<!-- -->` / `%%` format are migrated on the next save.
+- **Portrait**: the first field on Basics (and on an NPC's Profile). Choose a vault image, upload one (saved
+  where Obsidian puts attachments) or paste a URL. It's drawn at the top of the sheet on every save, and
+  written as the note's `portrait` property. Setting that property by hand in Obsidian works too: the sheet
+  is redrawn to match.
 - **Hand edits to the sheet**: the builder fingerprints the sheet it writes. If the sheet was changed since,
   the next save asks you to choose one of:
   - **Keep a copy, then update**: saves the edited note as "Jim rev b" (then rev c, …).

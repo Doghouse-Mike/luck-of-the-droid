@@ -6,7 +6,7 @@ import { AdversaryNote, npcFrontmatter, npcFromAdversary, npcFromCharacter, rend
 import { SwaAdversary, isSwaList, npcFromSwa, npcToSwa } from "./swa";
 import { Rules } from "./rules";
 import { renderSheet } from "./sheet";
-import { isCharacterNote, readCharacter, sheetEdited, writeCharacter } from "./store";
+import { isCharacterNote, portraitChanged, readCharacter, sheetEdited, writeCharacter } from "./store";
 import { CharacterView, VIEW_TYPE } from "./view";
 import { exportJson, importAny } from "./io";
 import { exportOggDude } from "./oggdude";
@@ -156,6 +156,12 @@ export default class SwrpgPlugin extends Plugin {
     this.registerEvent(this.app.vault.on("create", (f) => stale(f.path)));
     this.registerEvent(this.app.vault.on("delete", (f) => stale(f.path)));
     this.app.workspace.onLayoutReady(() => void this.migrateDatasets());
+    // A portrait set in the Properties panel: redraw the sheet so the picture at the top matches.
+    this.registerEvent(this.app.metadataCache.on("changed", (file, data) => {
+      if (file.extension !== "md" || this.lastWritten.get(file.path) === data || !portraitChanged(data)) return;
+      const c = readCharacter(data);
+      if (c) void this.saveCharacter(file, c);
+    }));
     this.registerMarkdownCodeBlockProcessor("swrpg-adversaries", (src, el) => {
       try {
         const list = JSON.parse(src) as SwaAdversary[];

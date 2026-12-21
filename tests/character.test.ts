@@ -104,3 +104,23 @@ test("hand edits are detected; user frontmatter and old markers survive", () => 
     assert.equal(readCharacter(migrated)?.name, c.name);
   }
 });
+
+test("portrait: top of the sheet, a property, and set-by-hand wins", async () => {
+  const { portraitChanged } = await import("../src/store");
+  const c = sample();
+  c.portrait = "Characters/portraits/Kessa.png";
+  const note = writeCharacter(c, renderSheet(c, rules, { links: true, talentText: false }));
+  assert.match(note, /\nportrait: "\[\[Characters\/portraits\/Kessa.png\]\]"\n/);
+  assert.match(note, /swrpg-edit[\s\S]*?```\n\n!\[\[Characters\/portraits\/Kessa.png\|260\]\]\n\n> \[!abstract\]/);
+  assert.equal(readCharacter(note)!.portrait, "Characters/portraits/Kessa.png");
+  assert.equal(portraitChanged(note), false);
+  // Changed in the Properties panel: the property wins, and the note is flagged for a redraw.
+  const edited = note.replace(/portrait: .*/, 'portrait: "[[Art/Kessa v2.jpg|big]]"');
+  assert.equal(readCharacter(edited)!.portrait, "Art/Kessa v2.jpg");
+  assert.equal(portraitChanged(edited), true);
+  // URLs work too.
+  c.portrait = "https://example.com/kessa.png";
+  assert.match(renderSheet(c, rules, { links: true, talentText: false }), /^!\[Kessa Vool\|260\]\(https:\/\/example.com\/kessa.png\)/);
+  // Cleared by hand: no portrait.
+  assert.equal(readCharacter(note.replace(/portrait: .*/, "portrait:"))!.portrait, undefined);
+});

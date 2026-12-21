@@ -142,7 +142,8 @@ const num = (v: unknown): number | null => {
   if (typeof v === "string" && /^-?\d+$/.test(v.trim())) return Number(v);
   return null;
 };
-const str = (v: unknown): string => (v == null ? "" : String(v));
+const str = (v: unknown): string =>
+  v == null ? "" : typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? `${v}` : JSON.stringify(v);
 const bool = (v: unknown): boolean => v === true || v === "true";
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map(str) : v ? [str(v)] : []);
 const basename = (p: string) => p.replace(/^.*\//, "").replace(/\.md$/, "");
@@ -267,7 +268,7 @@ export function buildCompendium(files: SourceFile[], folders: FolderSettings = D
 
   const forcePowers: ForcePower[] = pick(folders.forcePowers).map((n) => ({
     name: n.name,
-    upgrades: [...n.body.matchAll(/^\*\*([^*\n]*Upgrade[^*\n]*):\*\*\s*(.*)$/gm)].map((m) => `${m[1]}: ${m[2].replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_s, a, b) => b || a)}`),
+    upgrades: [...n.body.matchAll(/^\*\*([^*\n]*Upgrade[^*\n]*):\*\*\s*(.*)$/gm)].map((m) => `${m[1]}: ${m[2].replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_s: string, a: string, b: string) => b || a)}`),
     homebrew: bool(n.fm.homebrew),
   }));
 
@@ -295,7 +296,7 @@ export function buildCompendium(files: SourceFile[], folders: FolderSettings = D
   const attachments: Attachment[] = pick(folders.attachments).map((n) => ({
     name: n.name, hardPoints: num(n.fm.hard_points_required), price: num(n.fm.price), rarity: num(n.fm.rarity),
     restricted: bool(n.fm.restricted), homebrew: bool(n.fm.homebrew),
-    fits: ((cats: string[]) => cats.includes("Weapon Mod") ? "weapon" : cats.includes("Armor Mod") ? "armour" : cats.includes("Transportation Mod") ? "vehicle" : "")(categoryNames(n.fm)) as Attachment["fits"],
+    fits: ((cats: string[]) => cats.includes("Weapon Mod") ? "weapon" : cats.includes("Armor Mod") ? "armour" : cats.includes("Transportation Mod") ? "vehicle" : "")(categoryNames(n.fm)),
     base: (/^\*\*Base Modifiers:\*\*\s*(.*?)\\?$/m.exec(n.body)?.[1] ?? "").replace(/\[\^[^\]]+\]/g, "").trim(),
     options: parseModOptions((/^\*\*Modification Options:\*\*\s*(.*?)\\?$/m.exec(n.body)?.[1] ?? "").replace(/\[\^[^\]]+\]/g, "")),
   }));

@@ -1,4 +1,5 @@
 import { App, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, normalizePath } from "obsidian";
+import { destructive } from "./ui";
 import { buildCompendium, Compendium, DEFAULT_FOLDERS, FolderSettings, Index, SourceFile } from "./compendium";
 import { Character, newCharacter } from "./model";
 import { Rules } from "./rules";
@@ -46,7 +47,7 @@ export default class SwrpgPlugin extends Plugin {
   private loading: Promise<void> | null = null;
 
   async onload() {
-    this.opts = Object.assign({}, DEFAULTS, await this.loadData());
+    this.opts = Object.assign({}, DEFAULTS, (await this.loadData()) as Partial<Settings> | null);
     this.opts.folders = { ...DEFAULT_FOLDERS, ...this.opts.folders };
     this.registerView(VIEW_TYPE, (leaf) => new CharacterView(leaf, this));
     this.registerHoverLinkSource(VIEW_TYPE, { display: "SWRPG Character Builder", defaultMod: false });
@@ -126,7 +127,7 @@ export default class SwrpgPlugin extends Plugin {
     if (this.compendium && !force) return this.compendium;
     if (!this.loading) {
       this.loading = (async () => {
-        const folders = Object.values(this.opts.folders).map((f) => f.replace(/\/$/, "") + "/");
+        const folders = (Object.values(this.opts.folders) as string[]).map((f) => f.replace(/\/$/, "") + "/");
         const files = this.app.vault.getMarkdownFiles().filter((f) => folders.some((d) => f.path.startsWith(d)));
         const src: SourceFile[] = await Promise.all(files.map(async (f) => ({ path: f.path, text: await this.app.vault.cachedRead(f) })));
         let comp = buildCompendium(src, this.opts.folders);
@@ -208,7 +209,7 @@ export default class SwrpgPlugin extends Plugin {
     const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE).find((l) => (l.view as unknown as CharacterView).file?.path === file.path);
     const leaf = existing ?? this.app.workspace.getLeaf("tab");
     await leaf.setViewState({ type: VIEW_TYPE, active: true, state: { file: file.path } });
-    this.app.workspace.revealLeaf(leaf);
+    void this.app.workspace.revealLeaf(leaf);
   }
 
   async openCharacterIfNote(file: TFile) {
@@ -336,7 +337,7 @@ export default class SwrpgPlugin extends Plugin {
 export function download(name: string, text: string, type: string) {
   const a = createEl("a", { attr: { href: URL.createObjectURL(new Blob([text], { type })), download: name } });
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 /**
@@ -365,7 +366,7 @@ class ConflictModal extends Modal {
     this.contentEl.createEl("p", { text: `Someone changed the generated sheet in “${this.name}” since the builder last wrote it. Saving from the builder replaces the sheet. (Text outside the sheet markers is always kept.)` });
     new Setting(this.contentEl)
       .addButton((b) => b.setButtonText("Keep a copy, then update").setCta().onClick(() => this.pick("copy")))
-      .addButton((b) => b.setButtonText("Overwrite").setWarning().onClick(() => this.pick("overwrite")))
+      .addButton((b) => destructive(b.setButtonText("Overwrite")).onClick(() => this.pick("overwrite")))
       .addButton((b) => b.setButtonText("Don't save").onClick(() => this.pick("cancel")));
   }
   onClose() { if (!this.chosen) this.resolve("cancel"); this.contentEl.empty(); }
@@ -382,17 +383,17 @@ class MessageModal extends Modal {
 }
 
 class TextPrompt extends Modal {
-  constructor(app: App, private title: string, private label: string, private done: (v: string) => void, private initial = "", private cta = "Create") { super(app); }
+  constructor(app: App, private title: string, private label: string, private done: (v: string) => void | Promise<void>, private initial = "", private cta = "Create") { super(app); }
   onOpen() {
     this.titleEl.setText(this.title);
     let value = this.initial;
     new Setting(this.contentEl).setName(this.label).addText((t) => {
       t.setValue(this.initial);
       t.onChange((v) => (value = v));
-      t.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { this.close(); this.done(value.trim()); } });
-      setTimeout(() => t.inputEl.focus(), 0);
+      t.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { this.close(); void this.done(value.trim()); } });
+      window.setTimeout(() => t.inputEl.focus(), 0);
     });
-    new Setting(this.contentEl).addButton((b) => b.setButtonText(this.cta).setCta().onClick(() => { this.close(); this.done(value.trim()); }));
+    new Setting(this.contentEl).addButton((b) => b.setButtonText(this.cta).setCta().onClick(() => { this.close(); void this.done(value.trim()); }));
   }
   onClose() { this.contentEl.empty(); }
 }
@@ -420,7 +421,7 @@ class SwrpgSettingTab extends PluginSettingTab {
 
     new Setting(el).setName("OggDude datasets").setHeading().setDesc("Import OggDude Character Generator datasets to add talent tree connections, Force power and signature ability trees, and content the wiki lacks (reSpec, homebrew). Entries matching a vault note only fill gaps; differing ones are added as named variants. Earlier datasets win clashes.");
     for (const file of s.datasets) {
-      new Setting(el).setName(file.replace(/\.json$/, "")).addButton((b) => b.setButtonText("Remove").setWarning().onClick(async () => { await this.plugin.removePack(file); this.display(); }));
+      new Setting(el).setName(file.replace(/\.json$/, "")).addButton((b) => destructive(b.setButtonText("Remove")).onClick(async () => { await this.plugin.removePack(file); this.display(); }));
     }
     new Setting(el).setName("Import a dataset")
       .addButton((b) => b.setButtonText("From .zip").onClick(() => this.plugin.importDatasetPrompt(false)))

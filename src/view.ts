@@ -1,4 +1,5 @@
-import { FuzzySuggestModal, ItemView, Keymap, MarkdownRenderer, Notice, TFile, ViewStateResult, WorkspaceLeaf, debounce } from "obsidian";
+import { FuzzySuggestModal, ItemView, Keymap, MarkdownRenderer, Modal, Notice, Setting, TFile, ViewStateResult, WorkspaceLeaf, debounce } from "obsidian";
+import { destructive } from "./ui";
 import { CHARS, CHAR_ABBR, CharKey, Skill, Spec } from "./compendium";
 import { Character, Item, PowerEntry, Tracked, TweakEffect } from "./model";
 import type { AbilityTree } from "./dataset";
@@ -85,6 +86,20 @@ export class CharacterView extends ItemView {
 
   /** Call after every edit: re-render and queue a save. */
   changed() { this.dirty = true; this.render(); this.save(); }
+
+  private confirm(text: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      const m = new Modal(this.app);
+      let done = false;
+      const finish = (v: boolean) => { if (!done) { done = true; resolve(v); } m.close(); };
+      m.contentEl.createEl("p", { text });
+      new Setting(m.contentEl)
+        .addButton((b) => destructive(b.setButtonText("Remove")).onClick(() => finish(true)))
+        .addButton((b) => b.setButtonText("Cancel").onClick(() => finish(false)));
+      m.onClose = () => { if (!done) { done = true; resolve(false); } };
+      m.open();
+    });
+  }
 
   // ---------- small widgets ----------
   private link(parent: HTMLElement, note: string, label = note) {
@@ -192,7 +207,15 @@ export class CharacterView extends ItemView {
       t.onclick = () => { this.tab = id; this.render(); };
     }
     const body = root.createDiv({ cls: "swrpg-body" });
-    ({ basics: this.basics, skills: this.skills, talents: this.talents, force: this.force, gear: this.gear, story: this.story, xp: this.xpTab } as const)[this.tab].call(this, body, c, r);
+    switch (this.tab) {
+      case "basics": this.basics(body, c, r); break;
+      case "skills": this.skills(body, c, r); break;
+      case "talents": this.talents(body, c, r); break;
+      case "force": this.force(body, c, r); break;
+      case "gear": this.gear(body, c, r); break;
+      case "story": this.story(body, c); break;
+      case "xp": this.xpTab(body, c, r); break;
+    }
     root.scrollTop = scroll;
   }
 
@@ -258,9 +281,9 @@ export class CharacterView extends ItemView {
     ss.value = start?.name ?? "";
     ss.onchange = () => {
       if (!ss.value) return;
-      if (start && start.talents.length && !confirm(`Replace ${start.name}? Its ${start.talents.length} bought talents will be removed.`)) { ss.value = start.name; return; }
-      c.specs[0] = { name: ss.value, cost: 0, talents: [] };
-      this.changed();
+      const apply = () => { c.specs[0] = { name: ss.value, cost: 0, talents: [] }; this.changed(); };
+      if (start && start.talents.length) void this.confirm(`Replace ${start.name}? Its ${start.talents.length} bought talents will be removed.`).then((ok) => { if (ok) apply(); else ss.value = start.name; });
+      else apply();
     };
 
     const rules = el.createDiv({ cls: "swrpg-grid3" });
@@ -380,8 +403,8 @@ export class CharacterView extends ItemView {
         this.num(costIn, e.cost, (v) => (e.cost = v), "swrpg-num tiny");
       }
       this.button(h, "Remove", () => {
-        if (e.talents.length && !confirm(`Remove ${e.name} and its ${e.talents.length} talents?`)) return;
-        c.specs.splice(si, 1); this.changed();
+        const go = () => { c.specs.splice(c.specs.indexOf(e), 1); this.changed(); };
+        if (e.talents.length) void this.confirm(`Remove ${e.name} and its ${e.talents.length} talents?`).then((ok) => ok && go()); else go();
       }, "mod-warning");
       if (!sp) { sec.createDiv({ text: "Not found in the vault." }); return; }
       this.tree(sec, c, r, e, sp);
@@ -466,8 +489,8 @@ export class CharacterView extends ItemView {
       if (entry && !entry.fromDataset) this.link(title, p.name); else title.setText(p.name);
       h.createSpan({ cls: "swrpg-muted", text: `${p.kind === "force" ? "Force power" : "Signature ability"} · ${treeCost(t, p.nodes)} XP${t?.minForceRating ? ` · needs Force rating ${t.minForceRating}` : ""}` });
       this.button(h, "Remove", () => {
-        if (p.nodes.length && !confirm(`Remove ${p.name} and its ${p.nodes.length} bought boxes?`)) return;
-        c.powers.splice(c.powers.indexOf(p), 1); this.changed();
+        const go = () => { c.powers.splice(c.powers.indexOf(p), 1); this.changed(); };
+        if (p.nodes.length) void this.confirm(`Remove ${p.name} and its ${p.nodes.length} bought boxes?`).then((ok) => ok && go()); else go();
       }, "mod-warning");
       if (!t) { sec.createDiv({ text: "No tree data (was its dataset removed?)." }); continue; }
       this.abilityTree(sec, p, t);

@@ -200,7 +200,7 @@ export function importOggDude(xml: string, rules: Rules): { character: Character
 
 // ---------- export ----------
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const guid = () => (globalThis.crypto?.randomUUID?.() ?? "00000000-0000-4000-8000-000000000000");
+const guid = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "00000000-0000-4000-8000-000000000000");
 
 export function exportOggDude(c: Character, rules: Rules): { xml: string; notes: string[] } {
   const notes: string[] = [];

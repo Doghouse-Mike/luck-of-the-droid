@@ -2,7 +2,7 @@
 // Numbers here are the core rulebooks' character creation & advancement rules.
 import { CHARS, CharKey, Index, Skill, Spec } from "./compendium";
 import type { Character } from "./model";
-import { hardPointsUsed, itemStats } from "./items";
+import { TALENT_TWEAKS, hardPointsUsed, itemStats } from "./items";
 import { connected, treeCost } from "./powers";
 
 export const CREATION_SKILL_CAP = 2;
@@ -213,6 +213,20 @@ export class Rules {
         if (!this.connectedToTop(sp, e.talents, i)) w.push(`${sp.name}: "${cell?.label}" isn't joined to a bought talent path from the top row.`);
         if (cell?.talent === "Dedication talent" && !e.choices?.[i]) w.push(`${sp.name}: choose a characteristic for Dedication.`);
         if (this.ix.talent.get(cell?.talent ?? "")?.force && this.derived(c).forceRating < 1) w.push(`${sp.name}: "${cell?.label}" is a Force talent, but the character's Force rating is 0.`);
+      }
+    }
+    // Talent tweaks on gear: owned, within ranks, within the per-item limit.
+    const ranks = this.talentRanks(c);
+    for (const [talent, rule] of Object.entries(TALENT_TWEAKS)) {
+      const label = this.ix.talent.get(talent)?.display ?? talent.replace(/ talent$/, "");
+      const users = c.inventory.filter((i) => i.tweaks?.some((t) => t.source === talent));
+      if (!users.length) continue;
+      const have = ranks.get(talent)?.ranks ?? 0;
+      if (!have) w.push(`${label} is applied to gear, but the character doesn't have the talent.`);
+      else if (rule.uses === "ranks" && users.length > have) w.push(`${label} is on ${users.length} items; ${have} rank${have > 1 ? "s" : ""} allow${have > 1 ? "" : "s"} ${have}.`);
+      for (const i of users) {
+        const n = i.tweaks!.filter((t) => t.source === talent).length;
+        if (n > rule.perItem) w.push(`${i.name}: ${label} applied ${n} times; the limit is ${rule.perItem} per item.`);
       }
     }
     for (const i of c.inventory) {

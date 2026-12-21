@@ -27,6 +27,9 @@ export interface OwnedAttachment {
   /** Installed modification options: option text -> times installed. */
   mods?: Record<string, number>;
 }
+export type TweakEffect = "damage+1" | "crit-1" | "enc-2" | "defense+1" | "soak+1" | "hp+1";
+/** A talent (or GM ruling) applied to one item, e.g. Jury Rigged: damage +1. `source` is a talent note, or "Other". */
+export interface ItemTweak { source: string; effect: TweakEffect; }
 export interface Item {
   kind: "weapon" | "armour" | "gear";
   /** Not a vault item: the name is free text and the stats come only from `stats`. */
@@ -34,6 +37,8 @@ export interface Item {
   name: string; qty: number; equipped: boolean; attachments: OwnedAttachment[]; notes: string;
   /** Custom item stats, or overrides on a vault item. */
   stats?: ItemStatsOverride;
+  /** Talent tweaks (Jury Rigged, Tinkerer, …), applied after overrides and before attachments. */
+  tweaks?: ItemTweak[];
 }
 
 export interface Character {

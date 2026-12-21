@@ -1,9 +1,9 @@
 import { FuzzySuggestModal, ItemView, Keymap, MarkdownRenderer, Notice, TFile, ViewStateResult, WorkspaceLeaf, debounce } from "obsidian";
 import { CHARS, CHAR_ABBR, CharKey, Skill, Spec } from "./compendium";
-import { Character, Item, PowerEntry, Tracked } from "./model";
+import { Character, Item, PowerEntry, Tracked, TweakEffect } from "./model";
 import type { AbilityTree } from "./dataset";
 import { buyable, nodeId, treeCost } from "./powers";
-import { hardPointsUsed, itemStats } from "./items";
+import { OTHER_TWEAKS, TALENT_TWEAKS, TWEAK_LABEL, hardPointsUsed, itemStats } from "./items";
 import { CREATION_CHAR_CAP, CREATION_SKILL_CAP, Rules, SKILL_CAP, charStepCost, skillStepCost, talentCost } from "./rules";
 import { readCharacter } from "./store";
 import { dice } from "./sheet";
@@ -50,22 +50,41 @@ export class CharacterView extends ItemView {
     if (!f) { this.contentEl.setText(`Character note not found: ${path}`); return; }
     this.file = f;
     this.c = readCharacter(await this.app.vault.read(f));
+    this.dirty = false;
     this.rules = await this.plugin.rules();
     this.render();
   }
 
+  async onOpen() {
+    // The note changed outside the builder (hand edit, Sync, another tool): reload, unless there are unsaved edits here.
+    this.registerEvent(this.app.vault.on("modify", async (f) => {
+      if (!this.file || f.path !== this.file.path) return;
+      const text = await this.app.vault.read(this.file);
+      if (text === this.plugin.lastWritten.get(f.path)) return; // our own save
+      const fresh = readCharacter(text);
+      if (!fresh || JSON.stringify(fresh) === JSON.stringify(this.c)) return;
+      if (this.dirty) { new Notice(`${this.file.basename} changed on disk while you had unsaved edits here; your edits will be saved over it.`); return; }
+      this.c = fresh;
+      this.render();
+    }));
+    this.registerEvent(this.app.vault.on("rename", (f) => { if (this.file && f === this.file) (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.(); }));
+  }
+
   async onClose() { await this.flush(); }
 
+  /** Only saves when something was changed here — closing a view never rewrites the note. */
   private async flush() {
-    if (!this.file || !this.c) return;
+    if (!this.file || !this.c || !this.dirty) return;
     const saved = await this.plugin.saveCharacter(this.file, this.c);
     this.unsaved = !saved;
-    if (!saved) this.render();
+    if (saved) this.dirty = false;
+    else this.render();
   }
   private unsaved = false;
+  private dirty = false;
 
   /** Call after every edit: re-render and queue a save. */
-  changed() { this.render(); this.save(); }
+  changed() { this.dirty = true; this.render(); this.save(); }
 
   // ---------- small widgets ----------
   private link(parent: HTMLElement, note: string, label = note) {
@@ -598,6 +617,7 @@ export class CharacterView extends ItemView {
     for (const n of st.notes) card.createDiv({ cls: "swrpg-muted swrpg-item-note", text: `• ${n}` });
 
     if (this.openStats.has(idx)) this.statsEditor(card, i);
+    this.tweakRow(card, c, r, i);
 
     // Notes
     const nr = card.createDiv({ cls: "swrpg-row" });
@@ -636,6 +656,48 @@ export class CharacterView extends ItemView {
         }
       }
     }
+  }
+
+  /** Talent tweaks (Jury Rigged, Tinkerer, …): chips for what's applied, and a picker limited to owned talents with uses left. */
+  private tweakRow(card: HTMLElement, c: Character, r: Rules, i: Item) {
+    const ranks = r.talentRanks(c);
+    const row = card.createDiv({ cls: "swrpg-row swrpg-tweaks" });
+    row.createSpan({ cls: "swrpg-muted", text: "Talent tweaks:" });
+    (i.tweaks ?? []).forEach((t, ti) => {
+      const chip = row.createSpan({ cls: "swrpg-chip" });
+      const label = t.source === "Other" ? "Other" : r.ix.talent.get(t.source)?.display ?? t.source.replace(/ talent$/, "");
+      chip.createSpan({ text: `${label}: ${TWEAK_LABEL[t.effect]}` });
+      this.button(chip, "✕", () => { i.tweaks!.splice(ti, 1); if (!i.tweaks!.length) delete i.tweaks; this.changed(); });
+    });
+    const sel = row.createEl("select");
+    sel.createEl("option", { text: "Apply…", value: "" });
+    for (const [talent, rule] of Object.entries(TALENT_TWEAKS)) {
+      const have = ranks.get(talent)?.ranks ?? 0;
+      if (!have) continue;
+      const effects = rule.effects[i.kind];
+      if (!effects.length) continue;
+      const usedItems = c.inventory.filter((x) => x !== i && x.tweaks?.some((t) => t.source === talent)).length;
+      const onThis = (i.tweaks ?? []).filter((t) => t.source === talent).length;
+      const left = rule.uses === "ranks" ? have - usedItems - (onThis ? 1 : 0) : Infinity;
+      const full = onThis >= rule.perItem || (rule.uses === "ranks" && !onThis && left <= 0);
+      const name = r.ix.talent.get(talent)?.display ?? talent;
+      const group = sel.createEl("optgroup");
+      group.label = `${name} (rank ${have}${rule.uses === "ranks" ? `, ${Math.max(0, have - usedItems - (onThis ? 1 : 0))} item${have - usedItems === 1 ? "" : "s"} left` : ""})`;
+      for (const e of effects) {
+        const o = group.createEl("option", { text: `${name}: ${TWEAK_LABEL[e]}`, value: `${talent}|${e}` });
+        o.disabled = full;
+        o.title = rule.note;
+      }
+    }
+    const other = sel.createEl("optgroup");
+    other.label = "Other (GM ruling, gear, story)";
+    for (const e of OTHER_TWEAKS) other.createEl("option", { text: `Other: ${TWEAK_LABEL[e]}`, value: `Other|${e}` });
+    sel.onchange = () => {
+      const [source, effect] = sel.value.split("|");
+      if (!source) return;
+      (i.tweaks ??= []).push({ source, effect: effect as TweakEffect });
+      this.changed();
+    };
   }
 
   private statsEditor(card: HTMLElement, i: Item) {

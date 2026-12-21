@@ -1,7 +1,7 @@
 // Renders a Character as a Markdown character sheet with wikilinks into the rules vault.
 import { CHARS, CHAR_ABBR, Skill } from "./compendium";
 import type { Character, Item } from "./model";
-import { itemStats } from "./items";
+import { TWEAK_LABEL, itemStats } from "./items";
 import { nodeId, treeCost } from "./powers";
 import { Rules, talentCost } from "./rules";
 
@@ -81,6 +81,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     const nm = ix.attachment.has(a.name) ? L(a.name, a.name, inTable) : a.name;
     return mods.length ? `${nm} [${mods.join("; ")}]` : nm;
   });
+  const tweakText = (i: Item) => (i.tweaks ?? []).map((t) => `${t.source === "Other" ? "Other" : ix.talent.get(t.source)?.display ?? t.source.replace(/ talent$/, "")}: ${TWEAK_LABEL[t.effect]}`);
   const weapons = c.inventory.filter((i) => i.kind === "weapon");
   if (weapons.length) {
     out.push("## Weapons", "");
@@ -90,7 +91,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
       const s = ix.findSkill(st.skill);
       const dmg = st.addsBrawn ? rules.char(c, "brawn") + st.damage : st.damage;
       const p = s ? rules.skillPool(c, s) : null;
-      const special = [...st.qualities, ...attText(i, true).map((x) => `+${x}`), ...st.notes.map(unlink), i.notes].filter(Boolean).join(", ");
+      const special = [...st.qualities, ...attText(i, true).map((x) => `+${x}`), ...tweakText(i), ...st.notes.map(unlink), i.notes].filter(Boolean).join(", ");
       out.push(`| ${nameOf(i, true)}${i.qty > 1 ? ` ×${i.qty}` : ""} | ${s ? LT(s.name, s.display) : cell(st.skill)} | ${dmg}${st.addsBrawn ? ` (Br+${st.damage})` : ""} | ${st.crit ?? "—"} | ${cell(st.range)} | ${cell(special)} | ${p ? dice(p.proficiency, p.ability) : ""} |`);
     }
     out.push("");
@@ -103,11 +104,11 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     out.push("## Armour & gear", "");
     for (const i of armour) {
       const st = itemStats(i, ix);
-      const extra = [...st.qualities, ...attText(i, false), ...st.notes.map(unlink), i.notes].filter(Boolean);
+      const extra = [...st.qualities, ...attText(i, false), ...tweakText(i), ...st.notes.map(unlink), i.notes].filter(Boolean);
       out.push(`- ${i.equipped ? "**Worn:** " : ""}${nameOf(i, false)} — soak ${st.soak}, defence ${st.defense}${extra.length ? `; ${extra.join("; ")}` : ""}`);
     }
     for (const i of gear) {
-      const extra = [...attText(i, false), i.notes].filter(Boolean);
+      const extra = [...attText(i, false), ...tweakText(i), i.notes].filter(Boolean);
       out.push(`- ${nameOf(i, false)}${i.qty > 1 ? ` ×${i.qty}` : ""}${extra.length ? ` — ${extra.join("; ")}` : ""}`);
     }
     out.push("");

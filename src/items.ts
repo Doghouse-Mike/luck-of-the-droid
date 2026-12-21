@@ -1,7 +1,42 @@
 // Effective stats of an owned item: vault stats (or custom ones), any manual overrides,
 // then attachments' base modifiers and installed modification options.
 import type { Index } from "./compendium";
-import type { Item } from "./model";
+import type { Item, ItemTweak, TweakEffect } from "./model";
+
+export const TWEAK_LABEL: Record<TweakEffect, string> = {
+  "damage+1": "damage +1", "crit-1": "crit −1 (min 1)", "enc-2": "encumbrance −2 (min 1)",
+  "defense+1": "defence +1", "soak+1": "soak +1", "hp+1": "hard points +1",
+};
+/**
+ * Talents that modify a piece of personal equipment. `uses`: how many items per rank ("ranks"), or unlimited.
+ * `perItem`: how many times one item can take it.
+ */
+export const TALENT_TWEAKS: Record<string, { effects: Record<Item["kind"], TweakEffect[]>; uses: "ranks" | "unlimited"; perItem: number; note: string }> = {
+  "Jury Rigged talent": {
+    effects: { weapon: ["damage+1", "crit-1", "enc-2"], armour: ["defense+1", "enc-2"], gear: [] },
+    uses: "ranks", perItem: 1, note: "One personal weapon or armour per rank; only while the character uses it.",
+  },
+  "Tinkerer talent": {
+    effects: { weapon: ["hp+1"], armour: ["hp+1"], gear: ["hp+1"] },
+    uses: "ranks", perItem: 1, note: "+1 hard point on one item per rank, once per item.",
+  },
+  "Intuitive Improvements talent": {
+    effects: { weapon: ["hp+1"], armour: ["hp+1"], gear: ["hp+1"] },
+    uses: "unlimited", perItem: 2, note: "Spend 2 Force points after a repair/craft check: +1 hard point, at most +2 per item.",
+  },
+};
+export const OTHER_TWEAKS: TweakEffect[] = ["damage+1", "crit-1", "enc-2", "defense+1", "soak+1", "hp+1"];
+
+export function applyTweak(st: ItemStats, t: ItemTweak) {
+  switch (t.effect) {
+    case "damage+1": st.damage += 1; break;
+    case "crit-1": if (st.crit != null) st.crit = Math.max(1, st.crit - 1); break;
+    case "enc-2": if (st.encumbrance != null) st.encumbrance = Math.max(1, st.encumbrance - 2); break;
+    case "defense+1": st.defense += 1; break;
+    case "soak+1": st.soak += 1; break;
+    case "hp+1": st.hardPoints = (st.hardPoints ?? 0) + 1; break;
+  }
+}
 
 export interface ItemStats {
   skill: string; damage: number; addsBrawn: boolean; crit: number | null; range: string;
@@ -74,6 +109,7 @@ export function itemStats(i: Item, ix: Index): ItemStats {
   if (s.defense !== undefined) st.defense = s.defense;
   if (s.hardPoints !== undefined) st.hardPoints = s.hardPoints;
   if (s.price !== undefined) st.price = s.price;
+  for (const t of i.tweaks ?? []) applyTweak(st, t);
 
   for (const att of i.attachments) {
     const def = ix.attachment.get(att.name);

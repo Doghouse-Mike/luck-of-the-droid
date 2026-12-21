@@ -81,7 +81,7 @@ function build(p: Plan): Character {
 
   for (const it of p.items) {
     const { mods, ...rest } = it;
-    const item: Item = { qty: 1, equipped: it.kind !== "gear", attachments: [], notes: "", ...rest };
+    const item: Item = { qty: 1, equipped: true, attachments: [], notes: "", ...rest };
     if (!item.custom) {
       const ok = it.kind === "weapon" ? ix.weapon.has(it.name) : it.kind === "armour" ? ix.armour.has(it.name) : ix.gear.has(it.name);
       if (!ok) throw new Error(`${p.name}: no ${it.kind} ${it.name}`);
@@ -287,7 +287,7 @@ const crew: Plan[] = [
     buy: [["Skulduggery", 1]], extraSpecs: ["Outlaw Tech"], earned: 60,
     items: [
       { kind: "gear", name: "Slicer Gear" }, { kind: "gear", name: "Datapad" }, { kind: "gear", name: "Comlink" },
-      { kind: "weapon", name: "Holdout Blaster", notes: "Never fired. Prefers fsociety." },
+      { kind: "weapon", name: "Holdout Blaster", notes: "Never fired. Prefers fsociety.", tweaks: [{ source: "Tinkerer talent", effect: "hp+1" }] },
     ],
     obligations: [["Obsession", 15, "Taking down E Corp (the Empire's corporate arm)"]],
     motivations: [["Cause", "fsociety", "Hello, friend."], ["Relationship", "Mr. Robot", "Possibly a fragmented personality matrix"]],

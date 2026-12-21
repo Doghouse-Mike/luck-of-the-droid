@@ -48,3 +48,26 @@ test("legacy items normalise; stats overrides and mods apply", () => {
   c.inventory[1].stats = { damage: 6 };
   assert.equal(itemStats(c.inventory[1], ix).damage, 6);
 });
+
+test("talent tweaks: stats, rank budget, per-item limit", async () => {
+  const { Rules } = await import("../src/rules");
+  const { newCharacter } = await import("../src/model");
+  const rules = new Rules(ix);
+  const spec = ix.c.specs.find((s) => s.name === "Outlaw Tech")!;
+  const tink = spec.tree.findIndex((x) => x.talent === "Tinkerer talent");
+  const c = newCharacter("Tweaker"); c.species = "Human"; c.career = "Technician";
+  c.specs = [{ name: "Outlaw Tech", cost: 0, talents: [tink] }];
+  c.inventory = [
+    { kind: "weapon", name: "Holdout Blaster", qty: 1, equipped: true, attachments: [], notes: "", tweaks: [{ source: "Tinkerer talent", effect: "hp+1" }] },
+    { kind: "weapon", name: "Vibroknife", qty: 1, equipped: true, attachments: [], notes: "", tweaks: [{ source: "Other", effect: "crit-1" }, { source: "Other", effect: "crit-1" }, { source: "Other", effect: "crit-1" }, { source: "Other", effect: "enc-2" }] },
+  ];
+  const base = ix.weapon.get("Holdout Blaster")!;
+  assert.equal(itemStats(c.inventory[0], ix).hardPoints, (base.hardPoints ?? 0) + 1);
+  const knife = itemStats(c.inventory[1], ix);
+  assert.equal(knife.crit, 1); assert.equal(knife.encumbrance, 1);
+  assert.deepEqual(rules.warnings(c).filter((w) => /Tinkerer|Jury/.test(w)), []);
+  c.inventory[1].tweaks!.push({ source: "Tinkerer talent", effect: "hp+1" }); // 2 items, 1 rank
+  assert.ok(rules.warnings(c).some((w) => /Tinkerer is on 2 items/.test(w)));
+  c.inventory[0].tweaks!.push({ source: "Jury Rigged talent", effect: "damage+1" }); // not owned
+  assert.ok(rules.warnings(c).some((w) => /Jury Rigged is applied to gear, but/.test(w)));
+});

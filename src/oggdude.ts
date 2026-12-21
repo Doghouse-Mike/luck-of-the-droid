@@ -331,6 +331,7 @@ export function exportOggDude(c: Character, rules: Rules): { xml: string; notes:
       open(2, tag); el(3, "ItemKey", key); el(3, "Key", guid()); el(3, "Equipped", i.equipped); el(3, "Count", i.qty);
       if (i.notes) el(3, "Notes", i.notes);
       if (i.custom) { notes.push(`Custom item "${i.name}" isn't exported.`); continue; }
+      if (i.tweaks?.length) notes.push(`${i.name}: talent tweaks (${i.tweaks.map((t) => t.effect).join(", ")}) aren't exported — apply them in OggDude/RPG Sessions.`);
       const att = i.attachments.map((a) => rev.attachments[a.name]).filter(Boolean);
       if (i.attachments.some((a) => Object.values(a.mods ?? {}).some(Boolean))) notes.push(`${i.name}: attachment modifications aren't exported.`);
       if (att.length) { open(3, "PurchasedAttachments"); for (const a of att) { open(4, "CharItemAttachment"); el(5, "AttachKey", a); close(4, "CharItemAttachment"); } close(3, "PurchasedAttachments"); }

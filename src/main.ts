@@ -156,6 +156,8 @@ export default class SwrpgPlugin extends Plugin {
   linksOn() { return this.opts.links && this.fromVault; }
 
   private conflictAsk: Promise<boolean> | null = null;
+  /** Text the builder last wrote to each note, so a view can tell its own saves from outside changes. */
+  readonly lastWritten = new Map<string, string>();
 
   /**
    * Write the character. If the sheet was edited by hand since the builder last wrote it, ask first:
@@ -175,7 +177,9 @@ export default class SwrpgPlugin extends Plugin {
     }
     const rules = await this.rules();
     const sheet = renderSheet(c, rules, { links: this.linksOn(), talentText: this.opts.talentText });
-    await this.app.vault.process(file, (prev) => writeCharacter(c, sheet, prev));
+    let written = "";
+    await this.app.vault.process(file, (prev) => (written = writeCharacter(c, sheet, prev)));
+    this.lastWritten.set(file.path, written);
     return true;
   }
 

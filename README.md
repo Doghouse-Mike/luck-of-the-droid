@@ -36,6 +36,18 @@ talent and item to its wiki note.
     many times it can be installed.
   - Damage, crit, qualities, encumbrance, soak and defence effects are applied to the item's stats.
     Anything the builder can't turn into a number is listed under the item.
+  - **Hard points**: attachments that don't fit the free hard points are refused, and over-limit items
+    show in the warnings. The picker only offers mods for the item's type.
+  - **Talent tweaks**: **Jury Rigged** (damage +1, crit −1, encumbrance −2, armour defence +1),
+    **Tinkerer** (+1 hard point) and **Intuitive Improvements** (+1 hard point, up to +2 per item).
+    - Only talents the character owns are offered.
+    - Uses are counted against ranks; per-item limits are checked.
+    - "Other (GM ruling)" covers anything else.
+    - Tweaks apply after stat overrides and before attachments, so Tinkerer's extra hard point can take an
+      attachment.
+  - **Encumbrance**: only carried items count. Untick "carried" for things stowed on the ship.
+- **Outside changes**: if a character note changes while its builder tab is open (hand edit, Sync), the
+  builder reloads it. Closing a tab never rewrites the note unless you changed something there.
 - **Import / export**:
   - The builder's own JSON.
   - **OggDude XML**, which is also what **RPG Sessions** imports. RPG Sessions has no character export

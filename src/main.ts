@@ -1,4 +1,4 @@
-import { App, Modal, Notice, Plugin, PluginSettingTab, Setting, TFile, normalizePath } from "obsidian";
+import { App, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, normalizePath } from "obsidian";
 import { destructive } from "./ui";
 import { buildCompendium, Compendium, DEFAULT_FOLDERS, FolderSettings, Index, SourceFile } from "./compendium";
 import { Character, newCharacter } from "./model";
@@ -20,8 +20,14 @@ export interface Settings {
   respec: boolean;
   strictTrees: boolean;
   deductCredits: boolean;
-  /** Imported OggDude dataset files (in the plugin's datasets/ folder), in merge order. */
+  /** Imported OggDude dataset names, in merge order. The data lives in notes in `datasetFolder`. */
   datasets: string[];
+  /** Vault folder holding one note per imported dataset (notes sync everywhere, unlike plugin-folder files). */
+  datasetFolder: string;
+  /** Vault folder for exports when they aren't downloaded (always on mobile). */
+  exportFolder: string;
+  /** Desktop: save exports into the vault instead of downloading them. */
+  exportToVault: boolean;
 }
 const DEFAULTS: Settings = {
   folders: { ...DEFAULT_FOLDERS },
@@ -33,6 +39,9 @@ const DEFAULTS: Settings = {
   strictTrees: true,
   deductCredits: true,
   datasets: [],
+  datasetFolder: "SWRPG datasets",
+  exportFolder: "SWRPG exports",
+  exportToVault: false,
 };
 const PACK = "compendium.json";
 
@@ -84,7 +93,7 @@ export default class SwrpgPlugin extends Plugin {
       },
     });
     this.addCommand({ id: "import-dataset-zip", name: "Import OggDude dataset (.zip export)", callback: () => this.importDatasetPrompt(false) });
-    this.addCommand({ id: "import-dataset-folder", name: "Import OggDude dataset (DataCustom folder)", callback: () => this.importDatasetPrompt(true) });
+    if (!Platform.isMobile) this.addCommand({ id: "import-dataset-folder", name: "Import OggDude dataset (DataCustom folder)", callback: () => this.importDatasetPrompt(true) });
     this.addCommand({ id: "rebuild-data", name: "Rebuild rules data from vault", callback: async () => { this.compendium = null; await this.ensureCompendium(true); } });
     this.addCommand({ id: "save-data-pack", name: "Save rules data pack (for use without the wiki vault)", callback: () => this.saveDataPack() });
 
@@ -114,11 +123,18 @@ export default class SwrpgPlugin extends Plugin {
     }));
     // Keep rules data fresh when the wiki notes change.
     const stale = (path: string) => {
-      if (Object.values(this.opts.folders).some((f) => path.startsWith(f + "/"))) this.compendium = null;
+      if ([...(Object.values(this.opts.folders) as string[]), this.opts.datasetFolder].some((f) => path.startsWith(f + "/"))) this.compendium = null;
     };
     this.registerEvent(this.app.vault.on("modify", (f) => stale(f.path)));
     this.registerEvent(this.app.vault.on("create", (f) => stale(f.path)));
     this.registerEvent(this.app.vault.on("delete", (f) => stale(f.path)));
+    this.app.workspace.onLayoutReady(() => void this.migrateDatasets());
+    this.registerMarkdownCodeBlockProcessor("swrpg-dataset", (src, el) => {
+      try {
+        const p = JSON.parse(src) as DatasetPack;
+        el.createDiv({ cls: "swrpg-editbar", text: `OggDude dataset “${p.name}”: ${p.specs.length} specialisations, ${p.talents.length} talents, ${p.careers.length} careers, ${p.forcePowers.length} Force powers, ${p.signatures.length} signature abilities. Used by the SWRPG Character Builder; delete this note to remove the dataset.` });
+      } catch { el.createDiv({ text: "SWRPG dataset (unreadable)" }); }
+    });
   }
 
   async saveSettings() { await this.saveData(this.opts); this.compendium = null; }
@@ -253,50 +269,104 @@ export default class SwrpgPlugin extends Plugin {
   async exportFile(file: TFile) {
     const c = readCharacter(await this.app.vault.read(file));
     if (!c) { new Notice("That note isn't a builder character."); return; }
-    download(`${c.name}.swrpg.json`, exportJson(c), "application/json");
+    await this.saveExport(`${c.name}.swrpg.json`, exportJson(c), "application/json");
+  }
+
+  /** Download on desktop; on mobile (no downloads) or by setting, write into the export folder. */
+  async saveExport(name: string, text: string, type: string) {
+    if (!Platform.isMobile && !this.opts.exportToVault) { download(name, text, type); return; }
+    const folder = normalizePath(this.opts.exportFolder || "SWRPG exports");
+    if (!this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
+    const path = normalizePath(`${folder}/${name.replace(/[\\/:*?"<>|#^[\]]/g, "")}`);
+    const existing = this.app.vault.getFileByPath(path);
+    if (existing) await this.app.vault.process(existing, () => text);
+    else await this.app.vault.create(path, text);
+    new Notice(`Saved ${path}`);
   }
 
   async exportOggDude(file: TFile) {
     const c = readCharacter(await this.app.vault.read(file));
     if (!c) { new Notice("That note isn't a builder character."); return; }
     const { xml, notes } = exportOggDude(c, await this.rules());
-    download(`${c.name}.xml`, xml, "application/xml");
+    await this.saveExport(`${c.name}.xml`, xml, "application/xml");
     new Notice(`Exported ${c.name} as OggDude XML (also imports into RPG Sessions).${notes.length ? `\n\nNot carried over:\n• ${notes.join("\n• ")}` : ""}`, notes.length ? 15000 : 5000);
   }
 
   // ---------- OggDude datasets ----------
-  datasetDir() { return normalizePath(`${this.manifest.dir}/datasets`); }
+  // Each dataset is a note in `datasetFolder` holding the pack as JSON in a `swrpg-dataset` code block.
+  // Notes sync with every method (Obsidian Sync, iCloud, git); extra files in the plugin folder don't.
+  datasetPath(name: string) { return normalizePath(`${this.opts.datasetFolder}/${name.replace(/[\\/:*?"<>|#^[\]]+/g, "_")}.md`); }
 
-  /** Imported packs, in import order (earlier packs win name clashes). */
-  async loadPacks(): Promise<DatasetPack[]> {
-    const out: DatasetPack[] = [];
-    for (const file of this.opts.datasets) {
-      const p = normalizePath(`${this.datasetDir()}/${file}`);
-      if (!(await this.app.vault.adapter.exists(p))) continue;
-      try { out.push(JSON.parse(await this.app.vault.adapter.read(p)) as DatasetPack); } catch { new Notice(`SWRPG: couldn't read dataset ${file}.`); }
-    }
-    return out;
+  private datasetNote(pack: DatasetPack) {
+    return [
+      "---", "swrpg-dataset: true", `name: ${JSON.stringify(pack.name)}`, `imported: ${JSON.stringify(pack.importedAt)}`, "---",
+      "```swrpg-dataset", JSON.stringify(pack, null, 1), "```", "",
+    ].join("\n");
   }
 
-  async addPack(pack: DatasetPack) {
-    const dir = this.datasetDir();
-    if (!(await this.app.vault.adapter.exists(dir))) await this.app.vault.adapter.mkdir(dir);
-    const file = `${pack.name.replace(/[^\w .()-]+/g, "_")}.json`;
-    await this.app.vault.adapter.write(normalizePath(`${dir}/${file}`), JSON.stringify(pack));
-    if (!this.opts.datasets.includes(file)) this.opts.datasets.push(file);
+  /** Imported packs: earlier entries in settings win name clashes; any others in the folder come after, by name. */
+  async loadPacks(): Promise<DatasetPack[]> {
+    const folder = this.app.vault.getFolderByPath(normalizePath(this.opts.datasetFolder));
+    if (!folder) return [];
+    const packs: DatasetPack[] = [];
+    for (const f of folder.children) {
+      if (!(f instanceof TFile) || f.extension !== "md") continue;
+      const m = /```swrpg-dataset\n([\s\S]*?)\n```/.exec(await this.app.vault.cachedRead(f));
+      if (!m) continue;
+      try { packs.push(JSON.parse(m[1]) as DatasetPack); } catch { new Notice(`SWRPG: couldn't read dataset ${f.path}.`); }
+    }
+    const rank = (p: DatasetPack) => { const i = this.opts.datasets.indexOf(p.name); return i < 0 ? 1e6 : i; };
+    return packs.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  }
+
+  async addPack(pack: DatasetPack, quiet = false) {
+    const folder = normalizePath(this.opts.datasetFolder);
+    if (!this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
+    const path = this.datasetPath(pack.name);
+    const existing = this.app.vault.getFileByPath(path);
+    if (existing) await this.app.vault.process(existing, () => this.datasetNote(pack));
+    else await this.app.vault.create(path, this.datasetNote(pack));
+    if (!this.opts.datasets.includes(pack.name)) this.opts.datasets.push(pack.name);
     await this.saveSettings();
     await this.ensureCompendium(true);
+    if (quiet) return;
     new MessageModal(this.app, `Imported “${pack.name}”`, [
       `${pack.specs.length} specialisations, ${pack.talents.length} talents, ${pack.careers.length} careers, ${pack.forcePowers.length} Force powers, ${pack.signatures.length} signature abilities read.`,
       ...this.mergeReport,
     ]).open();
   }
 
-  async removePack(file: string) {
-    this.opts.datasets = this.opts.datasets.filter((f) => f !== file);
-    const p = normalizePath(`${this.datasetDir()}/${file}`);
-    if (await this.app.vault.adapter.exists(p)) await this.app.vault.adapter.remove(p);
+  async removePack(name: string) {
+    this.opts.datasets = this.opts.datasets.filter((f) => f !== name);
+    const f = this.app.vault.getFileByPath(this.datasetPath(name));
+    if (f) await this.app.fileManager.trashFile(f);
     await this.saveSettings();
+  }
+
+  /** Older versions kept datasets as JSON files in the plugin folder: move them into dataset notes. */
+  private async migrateDatasets() {
+    const dir = normalizePath(`${this.manifest.dir}/datasets`);
+    const ad = this.app.vault.adapter;
+    if (!(await ad.exists(dir))) return;
+    const { files } = await ad.list(dir);
+    const tidy = async () => { try { if (!(await ad.list(dir)).files.length) await ad.rmdir(dir, true); } catch { /* left for next start */ } };
+    if (!files.some((x) => x.endsWith(".json"))) { await tidy(); return; }
+    const order: string[] = [];
+    for (const file of files.filter((x) => x.endsWith(".json"))) {
+      try {
+        const pack = JSON.parse(await ad.read(file)) as DatasetPack;
+        if (!this.app.vault.getFileByPath(this.datasetPath(pack.name))) await this.addPack(pack, true);
+        order.push(pack.name);
+        await ad.remove(file);
+      } catch { new Notice(`SWRPG: couldn't move dataset ${file}.`); }
+    }
+    // Keep the old merge order (it was stored by file name).
+    const byFile = (n: string) => this.opts.datasets.findIndex((d) => d.replace(/\.json$/, "") === n.replace(/[^\w .()-]+/g, "_"));
+    this.opts.datasets = order.sort((a, b) => byFile(a) - byFile(b));
+    await this.saveSettings();
+    await tidy();
+    this.compendium = null;
+    new Notice(`SWRPG: moved ${order.length} dataset${order.length === 1 ? "" : "s"} into “${this.opts.datasetFolder}”, so they sync to other devices.`);
   }
 
   /** Pick an OggDude dataset: an exported .zip, or a DataCustom folder. */
@@ -421,11 +491,18 @@ class SwrpgSettingTab extends PluginSettingTab {
 
     new Setting(el).setName("OggDude datasets").setHeading().setDesc("Import OggDude Character Generator datasets to add talent tree connections, Force power and signature ability trees, and content the wiki lacks (reSpec, homebrew). Entries matching a vault note only fill gaps; differing ones are added as named variants. Earlier datasets win clashes.");
     for (const file of s.datasets) {
-      new Setting(el).setName(file.replace(/\.json$/, "")).addButton((b) => destructive(b.setButtonText("Remove")).onClick(async () => { await this.plugin.removePack(file); this.display(); }));
+      new Setting(el).setName(file).addButton((b) => destructive(b.setButtonText("Remove")).onClick(async () => { await this.plugin.removePack(file); this.display(); }));
     }
-    new Setting(el).setName("Import a dataset")
-      .addButton((b) => b.setButtonText("From .zip").onClick(() => this.plugin.importDatasetPrompt(false)))
-      .addButton((b) => b.setButtonText("From folder").onClick(() => this.plugin.importDatasetPrompt(true)));
+    const imp = new Setting(el).setName("Import a dataset")
+      .addButton((b) => b.setButtonText("From .zip").onClick(() => this.plugin.importDatasetPrompt(false)));
+    if (!Platform.isMobile) imp.addButton((b) => b.setButtonText("From folder").onClick(() => this.plugin.importDatasetPrompt(true)));
+    new Setting(el).setName("Dataset folder").setDesc("Each imported dataset is a note here, so it syncs to your other devices. Delete a note to remove its dataset.")
+      .addText((t) => t.setValue(s.datasetFolder).onChange(async (v) => { s.datasetFolder = v || "SWRPG datasets"; await this.plugin.saveSettings(); }));
+
+    new Setting(el).setName("Exports").setHeading();
+    if (!Platform.isMobile) new Setting(el).setName("Save exports into the vault").setDesc("Instead of downloading them. (On mobile, exports always go into the vault.)")
+      .addToggle((t) => t.setValue(s.exportToVault).onChange(async (v) => { s.exportToVault = v; await this.plugin.saveSettings(); }));
+    new Setting(el).setName("Export folder").addText((t) => t.setValue(s.exportFolder).onChange(async (v) => { s.exportFolder = v || "SWRPG exports"; await this.plugin.saveSettings(); }));
     if (this.plugin.mergeReport.length) {
       const d = el.createEl("details");
       d.createEl("summary", { text: "Last merge report" });

@@ -50,6 +50,8 @@ talent and item to its wiki note.
   builder reloads it. Closing a tab never rewrites the note unless you changed something there.
 - **Import / export**:
   - The builder's own JSON.
+  - **Where exports go**: desktop downloads them. Mobile has no downloads, so exports are saved to
+    `SWRPG exports/` in the vault; desktop can do the same with *Save exports into the vault*.
   - **OggDude XML**, which is also what **RPG Sessions** imports. RPG Sessions has no character export
     of its own.
 
@@ -74,7 +76,10 @@ talent and item to its wiki note.
 - Force power and signature ability trees,
 - content the wiki lacks.
 
-Datasets are stored as JSON in the plugin's `datasets/` folder and merged with the vault at load.
+Each dataset is stored as a note in `SWRPG datasets/`, with the data in a `swrpg-dataset` code block that
+shows as a one-line summary. Notes sync with every method (Obsidian Sync, iCloud, git), so datasets reach
+mobile too; files in the plugin folder wouldn't. Delete a note to remove its dataset. Datasets from older
+versions, kept in the plugin folder, are moved here automatically. They are merged with the vault at load.
 
 **Merge rules** — the vault always wins:
 

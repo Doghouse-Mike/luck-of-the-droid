@@ -686,6 +686,7 @@ class TemplatePicker extends FuzzySuggestModal<Template> {
   constructor(app: App, private list: Template[], private chosen: (t: Template) => void | Promise<void>) {
     super(app);
     this.setPlaceholder("Copy which adversary? (vault notes and imported Star Wars Adversaries)");
+    this.limit = Math.max(100, list.length);
   }
   getItems() { return this.list; }
   getItemText(t: Template) { return t.label; }

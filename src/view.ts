@@ -23,6 +23,7 @@ class Picker<T> extends FuzzySuggestModal<T> {
   constructor(view: CharacterView, private items: T[], private label: (t: T) => string, private chosen: (t: T) => void, placeholder: string) {
     super(view.app);
     this.setPlaceholder(placeholder);
+    this.limit = Math.max(100, items.length); // Obsidian shows only 100 by default; let the whole list scroll
   }
   getItems() { return this.items; }
   getItemText(t: T) { return this.label(t); }

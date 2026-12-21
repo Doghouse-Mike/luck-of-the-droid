@@ -21,6 +21,8 @@ const fromSwa = (name: string, tweak?: (c: Character) => void) => {
   if (!a) throw new Error(`no SWA adversary ${name}`);
   const { character, notes } = npcFromSwa(a, ix);
   if (notes.length) console.warn(name, notes);
+  // Keep only the stat block: drop the SWA contributors' own description/notes (their writing, unlicensed).
+  character.npc!.tactics = "";
   tweak?.(character);
   return character;
 };

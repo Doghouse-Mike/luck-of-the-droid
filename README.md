@@ -206,7 +206,7 @@ versions, kept in the plugin folder, are moved here automatically. They are merg
 ## Note properties it uses (test vault only)
 
 The wiki and GM vaults stay clean copies of their wikis. These properties live only in the
-[test vault](https://github.com/Doghouse-Mike/swrpgchargen-test-vault), and in `tools/chargen-props.json` here.
+[test vault](https://github.com/Doghouse-Mike/swrpgchargen-vault), and in `tools/chargen-props.json` here.
 Without them the builder still works: tree connections then come from an imported OggDude dataset, and species
 free ranks are set by hand.
 

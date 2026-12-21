@@ -89,7 +89,7 @@ test("upgrade presets parse from the Droid Hardware page", async () => {
 test("Memory Cores and Motivators note: all 33 options parse", async () => {
   const { parseUpgradeNote } = await import("../src/upgrades");
   const { readFileSync, existsSync } = await import("node:fs");
-  const path = `${process.env.HOME}/Work/swrpgchargen-test-vault/Homebrew/Memory Cores and Motivators.md`;
+  const path = `${process.env.HOME}/Work/swrpgchargen-vault/Homebrew/Memory Cores and Motivators.md`;
   if (!existsSync(path)) return;
   const list = parseUpgradeNote(readFileSync(path, "utf8"), ix, "MCAM").map((p) => p.upgrade);
   const by = (n: string) => list.find((u) => u.name === n)!;

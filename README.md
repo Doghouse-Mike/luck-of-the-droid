@@ -16,6 +16,40 @@ with the plugin enabled, its data, and example characters and NPCs.
 
 Formerly "SWRPG Character Builder" (plugin id `swrpg-chargen`); character notes made with that work unchanged.
 
+![A character sheet made with Luck of the Droid](docs/screenshots/07-ed-sheet.webp)
+
+## Screenshots
+
+### Building a character
+
+| | |
+|:-:|:-:|
+| [![The builder: portrait, species rules and the Memory Cores and Motivators option for droids.](docs/screenshots/01-ed-builder-basics.webp)](docs/screenshots/01-ed-builder-basics.webp)<br>The builder: portrait, species rules and the Memory Cores and Motivators option for droids. | [![Talent trees with their real connections; hovering a talent previews its wiki note.](docs/screenshots/02-ed-talent-trees-hover-preview.webp)](docs/screenshots/02-ed-talent-trees-hover-preview.webp)<br>Talent trees with their real connections; hovering a talent previews its wiki note. |
+| [![Characteristics and skills, with the next rank's cost and the dice pool.](docs/screenshots/03-ed-skills.webp)](docs/screenshots/03-ed-skills.webp)<br>Characteristics and skills, with the next rank's cost and the dice pool. | [![Upgrades: droid hardware and programming granting characteristics, skill ranks and talents.](docs/screenshots/04-ed-upgrades-mcam.webp)](docs/screenshots/04-ed-upgrades-mcam.webp)<br>Upgrades: droid hardware and programming granting characteristics, skill ranks and talents. |
+| [![Picking a Memory Cores and Motivators option.](docs/screenshots/05-mcam-picker.webp)](docs/screenshots/05-mcam-picker.webp)<br>Picking a Memory Cores and Motivators option. | [![Gear cards: carried items, custom stats, talent tweaks, attachments and hard points.](docs/screenshots/06-nira-gear.webp)](docs/screenshots/06-nira-gear.webp)<br>Gear cards: carried items, custom stats, talent tweaks, attachments and hard points. |
+| [![A Force power tree, box by box.](docs/screenshots/12-buttons-force-tree.webp)](docs/screenshots/12-buttons-force-tree.webp)<br>A Force power tree, box by box. | [![The ribbon menu: new player character, new NPC, NPC from a stat block, import.](docs/screenshots/17-ribbon-menu.webp)](docs/screenshots/17-ribbon-menu.webp)<br>The ribbon menu: new player character, new NPC, NPC from a stat block, import. |
+
+### The sheets it writes
+
+| | |
+|:-:|:-:|
+| [![A finished character sheet: portrait, summary and an Edit in builder bar.](docs/screenshots/07-ed-sheet.webp)](docs/screenshots/07-ed-sheet.webp)<br>A finished character sheet: portrait, summary and an Edit in builder bar. | [![Weapons with dice pools, armour and gear, every rule linked to its wiki note.](docs/screenshots/08-ed-sheet-weapons-talents.webp)](docs/screenshots/08-ed-sheet-weapons-talents.webp)<br>Weapons with dice pools, armour and gear, every rule linked to its wiki note. |
+| [![Every link previews its wiki note, and those notes link onwards.](docs/screenshots/18-nested-link-previews.webp)](docs/screenshots/18-nested-link-previews.webp)<br>Every link previews its wiki note, and those notes link onwards. |  |
+
+### NPCs
+
+| | |
+|:-:|:-:|
+| [![An NPC stat block (Boba Fett, copied from Star Wars Adversaries).](docs/screenshots/09-boba-fett-npc.webp)](docs/screenshots/09-boba-fett-npc.webp)<br>An NPC stat block (Boba Fett, copied from Star Wars Adversaries). | [![Skills, talents and abilities for an original NPC, Granny Tsoo.](docs/screenshots/10-granny-tsoo-npc.webp)](docs/screenshots/10-granny-tsoo-npc.webp)<br>Skills, talents and abilities for an original NPC, Granny Tsoo. |
+| [![Copying an NPC from the vault's adversaries or the Star Wars Adversaries library.](docs/screenshots/11-npc-template-picker.webp)](docs/screenshots/11-npc-template-picker.webp)<br>Copying an NPC from the vault's adversaries or the Star Wars Adversaries library. |  |
+
+### Bases in the vault
+
+| | |
+|:-:|:-:|
+| [![Bestiary: adversaries and creatures, grouped by minion, rival and nemesis.](docs/screenshots/13-base-bestiary.webp)](docs/screenshots/13-base-bestiary.webp)<br>Bestiary: adversaries and creatures, grouped by minion, rival and nemesis. | [![Species: characteristics, thresholds and starting wounds/strain worked out.](docs/screenshots/14-base-species.webp)](docs/screenshots/14-base-species.webp)<br>Species: characteristics, thresholds and starting wounds/strain worked out. |
+| [![Planets: the Wookieepedia cheatsheets by grid square, region and system.](docs/screenshots/15-base-planets.webp)](docs/screenshots/15-base-planets.webp)<br>Planets: the Wookieepedia cheatsheets by grid square, region and system. |  |
+
 ## Using it
 
 - **New character**: the ribbon icon (user with a plus sign) opens a menu: *New player character*,

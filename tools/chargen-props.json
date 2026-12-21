@@ -1,0 +1,829 @@
+{
+ "Careers & Specializations/ARC Trooper.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"1101\"\n  - \"0101\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"011\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Advisor.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1001\"\n  - \"1111\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"011\"\n  - \"111\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Advocate.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"1101\"\n  - \"1111\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"101\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Aggressor.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"101\"\n  - \"100\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Agitator.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"1111\"\n  - \"0110\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"000\""
+ ],
+ "Careers & Specializations/Alchemist.md": [
+  "tree_links_down:\n  - \"0101\"\n  - \"1101\"\n  - \"0101\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"110\"\n  - \"101\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Ambassador.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"0111\"\n  - \"1101\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"100\"\n  - \"111\"\n  - \"010\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Analyst.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"0110\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"111\"\n  - \"010\""
+ ],
+ "Careers & Specializations/Arbiter.md": [
+  "tree_links_down:\n  - \"1110\"\n  - \"1111\"\n  - \"0111\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"100\"\n  - \"010\"\n  - \"111\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Archaeologist.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"1001\"\n  - \"1011\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"100\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Armorer.md": [
+  "tree_links_down:\n  - \"0011\"\n  - \"1101\"\n  - \"1101\"\n  - \"0101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"010\"\n  - \"011\"\n  - \"111\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Artisan.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1101\"\n  - \"1001\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"101\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Ascetic.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1010\"\n  - \"1010\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"011\"\n  - \"011\"\n  - \"111\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Assassin.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"010\"\n  - \"100\"\n  - \"000\""
+ ],
+ "Careers & Specializations/Ataru Striker.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"1110\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"010\"\n  - \"011\"\n  - \"001\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Beast Rider.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1101\"\n  - \"0111\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"111\"\n  - \"110\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Big-Game Hunter.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"1010\"\n  - \"0011\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"011\"\n  - \"110\"\n  - \"001\""
+ ],
+ "Careers & Specializations/Bodyguard.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"1111\"\n  - \"1110\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"010\"\n  - \"011\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Charmer.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1011\"\n  - \"1011\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"010\"\n  - \"010\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Clone Commander.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"0101\"\n  - \"0101\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"110\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Clone Officer.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1111\"\n  - \"1111\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"000\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Clone Pilot.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1010\"\n  - \"1110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"101\"\n  - \"111\"\n  - \"001\""
+ ],
+ "Careers & Specializations/Clone Trooper.md": [
+  "tree_links_down:\n  - \"0101\"\n  - \"0101\"\n  - \"1101\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"111\"\n  - \"000\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Clone Veteran.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1011\"\n  - \"0111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"110\"\n  - \"100\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Colossus.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"000\"\n  - \"000\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Commando.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"0111\"\n  - \"1101\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"100\"\n  - \"110\"\n  - \"000\""
+ ],
+ "Careers & Specializations/Commodore.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"000\"\n  - \"000\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Courier.md": [
+  "tree_links_down:\n  - \"0101\"\n  - \"1111\"\n  - \"0101\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Cyber Tech.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1111\"\n  - \"1110\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"011\"\n  - \"111\"\n  - \"111\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Death Watch Warrior.md": [
+  "tree_links_down:\n  - \"1010\"\n  - \"0111\"\n  - \"1111\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"000\"\n  - \"110\"\n  - \"100\""
+ ],
+ "Careers & Specializations/Demolitionist.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1111\"\n  - \"1011\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"001\"\n  - \"000\"\n  - \"111\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Doctor.md": [
+  "tree_links_down:\n  - \"1010\"\n  - \"1011\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"110\"\n  - \"000\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Driver.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1101\"\n  - \"1001\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"001\"\n  - \"110\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Droid Specialist.md": [
+  "tree_links_down:\n  - \"1010\"\n  - \"1101\"\n  - \"1111\"\n  - \"1110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"001\"\n  - \"101\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Droid Tech.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1011\"\n  - \"1011\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"010\"\n  - \"011\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Enforcer.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"0101\"\n  - \"0101\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"011\"\n  - \"110\"\n  - \"110\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Entrepreneur.md": [
+  "tree_links_down:\n  - \"1010\"\n  - \"1111\"\n  - \"1001\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"101\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Executioner.md": [
+  "tree_links_down:\n  - \"0101\"\n  - \"1101\"\n  - \"1101\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"011\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Figurehead.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"1011\"\n  - \"1111\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"101\"\n  - \"110\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Force Adherent.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1001\"\n  - \"0101\"\n  - \"1110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"011\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Force Sensitive Exile.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"000\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Force-Sensitive Emergent.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"000\"\n  - \"111\"\n  - \"000\""
+ ],
+ "Careers & Specializations/Force-Sensitive Outcast.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1101\"\n  - \"1111\"\n  - \"0101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"010\"\n  - \"101\"\n  - \"100\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Fringer.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"1111\"\n  - \"0011\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"100\"\n  - \"110\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Gadgeteer.md": [
+  "tree_links_down:\n  - \"0101\"\n  - \"0101\"\n  - \"0101\"\n  - \"0101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"110\"\n  - \"110\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Gambler.md": [
+  "tree_links_down:\n  - \"1100\"\n  - \"1101\"\n  - \"1111\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"001\"\n  - \"000\"\n  - \"011\"\n  - \"111\""
+ ],
+ "Careers & Specializations/General.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"0110\"\n  - \"1111\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Gunner.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"0111\"\n  - \"1011\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"100\"\n  - \"110\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Gunslinger.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1101\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"011\"\n  - \"111\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Healer.md": [
+  "tree_links_down:\n  - \"1110\"\n  - \"1101\"\n  - \"1111\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"110\"\n  - \"000\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Heavy.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"0101\"\n  - \"1101\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"001\"\n  - \"100\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Hermit.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"0111\"\n  - \"0110\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"011\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Hotshot.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"0110\"\n  - \"1011\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"111\"\n  - \"010\"\n  - \"001\""
+ ],
+ "Careers & Specializations/Hunter.md": [
+  "tree_links_down:\n  - \"1110\"\n  - \"0110\"\n  - \"1101\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"011\"\n  - \"101\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Imperial Academy Cadet.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"1001\"\n  - \"0111\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Infiltrator.md": [
+  "tree_links_down:\n  - \"0011\"\n  - \"1001\"\n  - \"0011\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"110\"\n  - \"110\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Instructor.md": [
+  "tree_links_down:\n  - \"1110\"\n  - \"1111\"\n  - \"1111\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"001\"\n  - \"101\"\n  - \"111\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Interrogator.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1101\"\n  - \"0111\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"100\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Investigator.md": [
+  "tree_links_down:\n  - \"1110\"\n  - \"0101\"\n  - \"0010\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"011\"\n  - \"111\"\n  - \"111\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Juyo Berserker.md": [
+  "tree_links_down:\n  - \"0001\"\n  - \"1001\"\n  - \"1111\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"010\"\n  - \"000\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Knight.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"1101\"\n  - \"1011\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"001\"\n  - \"110\"\n  - \"110\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Magus.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"1110\"\n  - \"0110\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"011\"\n  - \"100\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Makashi Duelist.md": [
+  "tree_links_down:\n  - \"0100\"\n  - \"1111\"\n  - \"1111\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"110\"\n  - \"101\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Marauder.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"0110\"\n  - \"1001\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Marshal.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"1111\"\n  - \"1111\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"010\"\n  - \"010\"\n  - \"010\""
+ ],
+ "Careers & Specializations/Martial Artist.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1110\"\n  - \"1111\"\n  - \"0101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"010\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Master.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1101\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"000\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Mechanic.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"110\"\n  - \"000\""
+ ],
+ "Careers & Specializations/Medic.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1110\"\n  - \"1110\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"011\"\n  - \"011\"\n  - \"001\"\n  - \"010\""
+ ],
+ "Careers & Specializations/Mercenary Soldier.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1110\"\n  - \"1111\"\n  - \"0101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"111\"\n  - \"001\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Modder.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1101\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"101\"\n  - \"011\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Navigator.md": [
+  "tree_links_down:\n  - \"1110\"\n  - \"1011\"\n  - \"1111\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Nightsister.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"001\"\n  - \"010\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Niman Disciple.md": [
+  "tree_links_down:\n  - \"0100\"\n  - \"1111\"\n  - \"1111\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"100\"\n  - \"111\"\n  - \"111\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Operator.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"011\"\n  - \"111\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Outlaw Tech.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"110\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Padawan Survivor.md": [
+  "tree_links_down:\n  - \"1010\"\n  - \"1011\"\n  - \"0101\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Padawan.md": [
+  "tree_links_down:\n  - \"1010\"\n  - \"1011\"\n  - \"0101\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Pathfinder.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1010\"\n  - \"1110\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"101\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Peacekeeper.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"0110\"\n  - \"1001\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"111\"\n  - \"000\""
+ ],
+ "Careers & Specializations/Performer.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"1110\"\n  - \"1011\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"101\"\n  - \"000\""
+ ],
+ "Careers & Specializations/Pilot.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1011\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"001\"\n  - \"100\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Pirate.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1111\"\n  - \"1101\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Politico.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1001\"\n  - \"1111\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"101\"\n  - \"000\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Propagandist.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1110\"\n  - \"1011\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Prophet.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1110\"\n  - \"0010\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"001\"\n  - \"011\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Protector.md": [
+  "tree_links_down:\n  - \"0101\"\n  - \"1111\"\n  - \"1110\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"011\"\n  - \"011\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Quartermaster.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1111\"\n  - \"1111\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"010\"\n  - \"010\"\n  - \"110\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Racer.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"0110\"\n  - \"0101\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Recruit.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"0111\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"100\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Republic Navy Officer.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"0111\"\n  - \"1110\"\n  - \"0011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"100\"\n  - \"011\"\n  - \"100\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Republic Representative.md": [
+  "tree_links_down:\n  - \"0011\"\n  - \"1101\"\n  - \"1111\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"100\"\n  - \"011\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Retired Clone Trooper.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1110\"\n  - \"0111\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"011\"\n  - \"111\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Rigger.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"1010\"\n  - \"1011\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"010\"\n  - \"011\"\n  - \"010\"\n  - \"000\""
+ ],
+ "Careers & Specializations/Saboteur.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"0110\"\n  - \"1101\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"010\"\n  - \"100\""
+ ],
+ "Careers & Specializations/Sage.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"0110\"\n  - \"0110\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"111\"\n  - \"010\""
+ ],
+ "Careers & Specializations/Sapper.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1110\"\n  - \"1111\"\n  - \"0011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"001\"\n  - \"110\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Scavenger.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"1011\"\n  - \"1011\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"100\"\n  - \"011\"\n  - \"000\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Scholar.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1001\"\n  - \"0110\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"101\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Scientist.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1001\"\n  - \"1001\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"101\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Scoundrel.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"010\"\n  - \"010\"\n  - \"010\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Scout.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"000\"\n  - \"000\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Seer.md": [
+  "tree_links_down:\n  - \"0101\"\n  - \"1111\"\n  - \"1111\"\n  - \"1110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"110\"\n  - \"110\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Senator.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"1101\"\n  - \"1111\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"100\"\n  - \"011\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Sentry.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1011\"\n  - \"1001\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"010\"\n  - \"010\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Separatist Commander.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"1111\"\n  - \"1011\"\n  - \"1101\"",
+  "tree_links_right:\n  - \"000\"\n  - \"001\"\n  - \"110\"\n  - \"010\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Shadow.md": [
+  "tree_links_down:\n  - \"1110\"\n  - \"1110\"\n  - \"0111\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"001\"\n  - \"010\"\n  - \"111\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Sharpshooter.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1111\"\n  - \"1101\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"011\"\n  - \"010\"\n  - \"100\""
+ ],
+ "Careers & Specializations/Shien Expert.md": [
+  "tree_links_down:\n  - \"0110\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"101\"\n  - \"101\"\n  - \"000\""
+ ],
+ "Careers & Specializations/Shii-Cho Knight.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"1100\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"011\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Ship Captain.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1010\"\n  - \"1111\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"110\"\n  - \"111\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Shipwright.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1110\"\n  - \"1110\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"011\"\n  - \"011\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Skip Tracer.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"011\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Sleeper Agent.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1111\"\n  - \"1101\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"011\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Slicer.md": [
+  "tree_links_down:\n  - \"1000\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"011\"\n  - \"011\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Soresu Defender.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1111\"\n  - \"1111\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"110\"\n  - \"110\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Squadron Leader.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1110\"\n  - \"1111\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"000\"\n  - \"011\"\n  - \"100\""
+ ],
+ "Careers & Specializations/Starfighter Ace.md": [
+  "tree_links_down:\n  - \"0111\"\n  - \"0111\"\n  - \"0101\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"100\"\n  - \"111\"\n  - \"011\""
+ ],
+ "Careers & Specializations/Steel Hand Adept.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1111\"\n  - \"1111\"\n  - \"0110\"",
+  "tree_links_right:\n  - \"000\"\n  - \"000\"\n  - \"111\"\n  - \"000\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Strategist.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"1110\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"101\"\n  - \"011\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Survivalist.md": [
+  "tree_links_down:\n  - \"1110\"\n  - \"1111\"\n  - \"1111\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"001\"\n  - \"000\"\n  - \"110\""
+ ],
+ "Careers & Specializations/Tactician.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1101\"\n  - \"0101\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"001\"\n  - \"011\"\n  - \"110\"\n  - \"100\""
+ ],
+ "Careers & Specializations/Teacher.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"0100\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"010\"\n  - \"110\"\n  - \"101\""
+ ],
+ "Careers & Specializations/Thief.md": [
+  "tree_links_down:\n  - \"1001\"\n  - \"1111\"\n  - \"1111\"\n  - \"1111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"011\"\n  - \"010\""
+ ],
+ "Careers & Specializations/Trader.md": [
+  "tree_links_down:\n  - \"1000\"\n  - \"1000\"\n  - \"1000\"\n  - \"1001\"",
+  "tree_links_right:\n  - \"000\"\n  - \"111\"\n  - \"111\"\n  - \"111\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Trailblazer.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1111\"\n  - \"1111\"\n  - \"1010\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"110\"\n  - \"101\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Vanguard.md": [
+  "tree_links_down:\n  - \"1101\"\n  - \"1101\"\n  - \"1001\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"011\"\n  - \"111\"\n  - \"100\""
+ ],
+ "Careers & Specializations/Warden.md": [
+  "tree_links_down:\n  - \"1111\"\n  - \"1001\"\n  - \"1101\"\n  - \"1011\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"111\"\n  - \"010\"\n  - \"111\""
+ ],
+ "Careers & Specializations/Warleader.md": [
+  "tree_links_down:\n  - \"1011\"\n  - \"1110\"\n  - \"1101\"\n  - \"0111\"",
+  "tree_links_right:\n  - \"000\"\n  - \"101\"\n  - \"011\"\n  - \"111\"\n  - \"101\""
+ ],
+ "Species/Aleena.md": [
+  "chargen_free_ranks:\n  - \"Coordination (Ag)\"",
+  "chargen_free_talents:\n  - \"Durable talent\""
+ ],
+ "Species/Anx.md": [
+  "chargen_free_talents:\n  - \"Kill With Kindness talent\"\n  - \"Lethal Blows talent\""
+ ],
+ "Species/Aqualish.md": [
+  "chargen_free_ranks:\n  - \"Brawl (Br)\"\n  - \"Resilience (Br) | Survival (Cun) | Perception (Cun) | Athletics (Br) | Coercion (Will)\"",
+  "chargen_notes:\n  - \"Choose a sub-species: Aquala (Resilience), Ualaq (Survival or Perception) or Quara (Athletics or Coercion). No skill above rank 2 at creation.\""
+ ],
+ "Species/Arcona.md": [
+  "chargen_free_ranks:\n  - \"Vigilance (Will)\""
+ ],
+ "Species/Arkanian.md": [
+  "chargen_free_ranks:\n  - \"Medicine (Int)\""
+ ],
+ "Species/Balosar.md": [
+  "chargen_free_ranks:\n  - \"Streetwise (Cun)\""
+ ],
+ "Species/Bardottan.md": [
+  "chargen_free_ranks:\n  - \"Lore (Int)\""
+ ],
+ "Species/Besalisk.md": [
+  "chargen_free_ranks:\n  - \"Resilience (Br)\"",
+  "chargen_notes:\n  - \"Additional limbs: one extra free maneuver per turn (still no more than two maneuvers).\""
+ ],
+ "Species/Bith.md": [
+  "chargen_free_ranks:\n  - \"Perception (Cun)\""
+ ],
+ "Species/Bothan.md": [
+  "chargen_free_ranks:\n  - \"Streetwise (Cun)\"",
+  "chargen_free_talents:\n  - \"Convincing Demeanor talent\""
+ ],
+ "Species/Caamasi.md": [
+  "chargen_free_ranks:\n  - \"Charm (Pr) | Discipline (Will)\""
+ ],
+ "Species/Cerean.md": [
+  "chargen_free_ranks:\n  - \"Vigilance (Will)\""
+ ],
+ "Species/Chadra-Fan.md": [
+  "chargen_free_ranks:\n  - \"Mechanics (Int)\""
+ ],
+ "Species/Chagrian.md": [
+  "chargen_free_ranks:\n  - \"Resilience (Br)\"",
+  "chargen_free_talents:\n  - \"Knowledge Specialization talent\""
+ ],
+ "Species/Chevin.md": [
+  "chargen_free_ranks:\n  - \"Negotiation (Pr)\"",
+  "chargen_free_talents:\n  - \"Durable talent\""
+ ],
+ "Species/Chiss.md": [
+  "chargen_free_ranks:\n  - \"Cool (Pr)\""
+ ],
+ "Species/Clawdite.md": [
+  "chargen_free_ranks:\n  - \"Resilience (Br)\""
+ ],
+ "Species/Clone.md": [
+  "chargen_free_ranks:\n  - \"Warfare (Int)\"\n  - \"Resilience (Br)\"",
+  "chargen_free_talents:\n  - \"Physical Training talent\""
+ ],
+ "Species/Corellian Human.md": [
+  "chargen_free_ranks:\n  - \"Piloting - Planetary (Ag) | Piloting - Space (Ag)\""
+ ],
+ "Species/Cosian.md": [
+  "chargen_free_ranks:\n  - \"Lore (Int)\""
+ ],
+ "Species/Dathomirian.md": [
+  "chargen_free_ranks:\n  - \"Coercion (Will)\"\n  - \"Survival (Cun)\"",
+  "chargen_free_talents:\n  - \"Outdoorsman talent\""
+ ],
+ "Species/Devaronian.md": [
+  "chargen_free_ranks:\n  - \"Survival (Cun) | Deception (Cun)\""
+ ],
+ "Species/Dowutin.md": [
+  "chargen_free_ranks:\n  - \"Resilience (Br)\""
+ ],
+ "Species/Drabatan.md": [
+  "chargen_free_ranks:\n  - \"Charm (Pr) | Leadership (Pr)\""
+ ],
+ "Species/Drall.md": [
+  "chargen_free_ranks:\n  - \"Education (Int)\""
+ ],
+ "Species/Dressellian.md": [
+  "chargen_free_ranks:\n  - \"Survival (Cun)\""
+ ],
+ "Species/Droid.md": [
+  "chargen_free_talents:\n  - \"Enduring talent\"",
+  "chargen_career_free_ranks: 6",
+  "chargen_spec_free_ranks: 3",
+  "chargen_notes:\n  - \"Free ranks: six of the eight career skills and three of the four starting-specialisation skills (set automatically).\"\n  - \"Can never gain a Force rating or Force powers.\"\n  - \"Cybernetic implant cap is 6, not Brawn.\""
+ ],
+ "Species/Dug.md": [
+  "chargen_free_ranks:\n  - \"Brawl (Br)\"",
+  "chargen_free_talents:\n  - \"Defensive Driving talent\""
+ ],
+ "Species/Duros.md": [
+  "chargen_free_ranks:\n  - \"Piloting - Space (Ag)\""
+ ],
+ "Species/Elom.md": [
+  "chargen_free_ranks:\n  - \"Resilience (Br)\""
+ ],
+ "Species/Elomin.md": [
+  "chargen_free_ranks:\n  - \"Charm (Pr)\"\n  - \"Education (Int)\""
+ ],
+ "Species/Ewok.md": [
+  "chargen_free_ranks:\n  - \"Stealth (Ag) | Survival (Cun)\""
+ ],
+ "Species/Falleen.md": [
+  "chargen_free_ranks:\n  - \"Charm (Pr)\""
+ ],
+ "Species/Gand.md": [
+  "chargen_free_ranks:\n  - \"Discipline (Will)\""
+ ],
+ "Species/Gank.md": [
+  "chargen_free_ranks:\n  - \"Coercion (Will) | Vigilance (Will)\"",
+  "chargen_notes:\n  - \"Begins play with up to two cybernetics costing up to 5,000 credits in total (extra Obligation taken for credits can add to this). Add them in Gear, then add their cost back to credits.\""
+ ],
+ "Species/Geonosian.md": [
+  "chargen_free_ranks:\n  - \"any skill\""
+ ],
+ "Species/Gigoran.md": [
+  "chargen_free_ranks:\n  - \"Brawl (Br)\""
+ ],
+ "Species/Gossam.md": [
+  "chargen_free_ranks:\n  - \"Deception (Cun)\""
+ ],
+ "Species/Gotal.md": [
+  "chargen_free_ranks:\n  - \"Perception (Cun)\""
+ ],
+ "Species/Gran.md": [
+  "chargen_free_ranks:\n  - \"Charm (Pr) | Negotiation (Pr)\""
+ ],
+ "Species/Gungan.md": [
+  "chargen_free_ranks:\n  - \"Athletics (Br)\""
+ ],
+ "Species/Harch.md": [
+  "chargen_free_ranks:\n  - \"Perception (Cun)\""
+ ],
+ "Species/Human.md": [
+  "chargen_free_ranks:\n  - \"any non-career skill\"\n  - \"any non-career skill\"",
+  "chargen_notes:\n  - \"The two free ranks must be in two different non-career skills.\""
+ ],
+ "Species/Hutt.md": [
+  "chargen_free_ranks:\n  - \"Coercion (Will) | Discipline (Will)\"",
+  "chargen_free_talents:\n  - \"Enduring talent\"\n  - \"Nobody's Fool talent\""
+ ],
+ "Species/Iakaru.md": [
+  "chargen_free_ranks:\n  - \"Piloting - Space (Ag)\""
+ ],
+ "Species/Iktotchi.md": [
+  "chargen_free_ranks:\n  - \"Vigilance (Will)\""
+ ],
+ "Species/Ishi Tib.md": [
+  "chargen_free_ranks:\n  - \"Discipline (Will)\""
+ ],
+ "Species/Ithorian.md": [
+  "chargen_free_ranks:\n  - \"Survival (Cun)\""
+ ],
+ "Species/Jawa.md": [
+  "chargen_free_ranks:\n  - \"Negotiation (Pr) | Skulduggery (Cun)\""
+ ],
+ "Species/Kalleran.md": [
+  "chargen_free_ranks:\n  - \"Streetwise (Cun)\""
+ ],
+ "Species/Kaminoan.md": [
+  "chargen_free_ranks:\n  - \"Medicine (Int)\"",
+  "chargen_free_talents:\n  - \"Researcher talent\""
+ ],
+ "Species/Karkarodon.md": [
+  "chargen_free_ranks:\n  - \"Athletics (Br)\""
+ ],
+ "Species/Kel Dor.md": [
+  "chargen_free_ranks:\n  - \"Education (Int)\""
+ ],
+ "Species/Klatooinian.md": [
+  "chargen_free_ranks:\n  - \"Brawl (Br) | Ranged - Heavy (Ag) | Ranged - Light (Ag)\"\n  - \"any non-career skill\""
+ ],
+ "Species/Kubaz.md": [
+  "chargen_free_ranks:\n  - \"Stealth (Ag) | Survival (Cun)\""
+ ],
+ "Species/Kyuzo.md": [
+  "chargen_free_ranks:\n  - \"Coordination (Ag)\""
+ ],
+ "Species/Lannik.md": [
+  "chargen_free_ranks:\n  - \"Streetwise (Cun)\""
+ ],
+ "Species/Lasat.md": [
+  "chargen_free_ranks:\n  - \"Brawl (Br) | Lore (Int)\""
+ ],
+ "Species/Mandalorian Human.md": [
+  "chargen_free_ranks:\n  - \"any combat skill | any Knowledge skill\"",
+  "chargen_notes:\n  - \"Either one rank in a combat skill, or one rank each in two Knowledge skills — if you take Knowledge, set species free ranks to 2.\""
+ ],
+ "Species/Melitto.md": [
+  "chargen_free_ranks:\n  - \"Perception (Cun)\""
+ ],
+ "Species/Mikkian.md": [
+  "chargen_free_ranks:\n  - \"Discipline (Will)\""
+ ],
+ "Species/Mirialan.md": [
+  "chargen_free_ranks:\n  - \"Discipline (Will)\"\n  - \"Cool (Pr)\""
+ ],
+ "Species/Mon Calamari.md": [
+  "chargen_free_ranks:\n  - \"Education (Int)\""
+ ],
+ "Species/Mustafarian.md": [
+  "chargen_free_talents:\n  - \"Eye For Detail talent | Enduring talent\"",
+  "chargen_notes:\n  - \"Choose a sub-species: Norther (Eye for Detail) or Souther (Enduring).\""
+ ],
+ "Species/Muun.md": [
+  "chargen_free_ranks:\n  - \"Education (Int)\"\n  - \"Core Worlds (Int)\""
+ ],
+ "Species/Nautolan.md": [
+  "chargen_free_ranks:\n  - \"Athletics (Br)\""
+ ],
+ "Species/Neimoidian.md": [
+  "chargen_free_ranks:\n  - \"Deception (Cun) | Negotiation (Pr)\""
+ ],
+ "Species/Nikto.md": [
+  "chargen_notes:\n  - \"Choose a sub-species; each has its own abilities (see the species note).\""
+ ],
+ "Species/Pantoran.md": [
+  "chargen_free_ranks:\n  - \"Cool (Pr) | Negotiation (Pr)\""
+ ],
+ "Species/Pau'an.md": [
+  "chargen_free_ranks:\n  - \"Negotiation (Pr) | Coercion (Will)\""
+ ],
+ "Species/Phydolon.md": [
+  "chargen_free_ranks:\n  - \"Cool (Pr) | Discipline (Will)\""
+ ],
+ "Species/Polis Massan.md": [
+  "chargen_free_ranks:\n  - \"Medicine (Int)\""
+ ],
+ "Species/Quarren.md": [
+  "chargen_free_ranks:\n  - \"Negotiation (Pr)\""
+ ],
+ "Species/Quermian.md": [
+  "chargen_free_ranks:\n  - \"Perception (Cun)\""
+ ],
+ "Species/Rodian.md": [
+  "chargen_free_ranks:\n  - \"Survival (Cun)\"",
+  "chargen_free_talents:\n  - \"Expert Tracker talent\""
+ ],
+ "Species/Sakiyan.md": [
+  "chargen_free_ranks:\n  - \"Perception (Cun) | Vigilance (Will)\"",
+  "chargen_free_talents:\n  - \"Expert Tracker talent\""
+ ],
+ "Species/Sathari.md": [
+  "chargen_free_ranks:\n  - \"Coordination (Ag)\""
+ ],
+ "Species/Selonian.md": [
+  "chargen_free_ranks:\n  - \"Coordination (Ag)\""
+ ],
+ "Species/Shistavanen.md": [
+  "chargen_free_ranks:\n  - \"Brawl (Br) | Survival (Cun)\""
+ ],
+ "Species/Skakoan.md": [
+  "chargen_free_ranks:\n  - \"Education (Int)\"\n  - \"Mechanics (Int)\""
+ ],
+ "Species/Sullustan.md": [
+  "chargen_free_ranks:\n  - \"Astrogation (Int)\"",
+  "chargen_free_talents:\n  - \"Skilled Jockey talent\""
+ ],
+ "Species/Thisspiasian.md": [
+  "chargen_free_ranks:\n  - \"Discipline (Will)\""
+ ],
+ "Species/Tholothian.md": [
+  "chargen_free_ranks:\n  - \"Xenology (Int)\""
+ ],
+ "Species/Tognath.md": [
+  "chargen_free_ranks:\n  - \"Coordination (Ag)\"\n  - \"Perception (Cun)\"",
+  "chargen_notes:\n  - \"These ranks come from cybernetics that count as one implant. Starts with a breath mask.\""
+ ],
+ "Species/Togruta.md": [
+  "chargen_free_ranks:\n  - \"Perception (Cun)\""
+ ],
+ "Species/Trandoshan.md": [
+  "chargen_free_ranks:\n  - \"Perception (Cun)\""
+ ],
+ "Species/Tusken Raider.md": [
+  "chargen_free_ranks:\n  - \"Survival (Cun)\""
+ ],
+ "Species/Twi'lek.md": [
+  "chargen_free_ranks:\n  - \"Charm (Pr) | Deception (Cun)\""
+ ],
+ "Species/Umbaran.md": [
+  "chargen_free_ranks:\n  - \"Deception (Cun)\""
+ ],
+ "Species/Verpine.md": [
+  "chargen_free_ranks:\n  - \"Mechanics (Int)\""
+ ],
+ "Species/Vurk.md": [
+  "chargen_free_ranks:\n  - \"Negotiation (Pr)\""
+ ],
+ "Species/Weequay.md": [
+  "chargen_free_ranks:\n  - \"Resilience (Br) | Athletics (Br)\""
+ ],
+ "Species/Whiphid.md": [
+  "chargen_free_ranks:\n  - \"Survival (Cun)\""
+ ],
+ "Species/Wookiee.md": [
+  "chargen_free_ranks:\n  - \"Brawl (Br)\""
+ ],
+ "Species/Xexto.md": [
+  "chargen_free_talents:\n  - \"Confidence talent\"",
+  "chargen_notes:\n  - \"Additional limbs: one extra free maneuver per turn (still no more than two maneuvers).\""
+ ],
+ "Species/Zabrak.md": [
+  "chargen_free_ranks:\n  - \"Survival (Cun)\""
+ ]
+}

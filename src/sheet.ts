@@ -89,6 +89,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     const nm = ix.attachment.has(a.name) ? L(a.name, a.name, inTable) : a.name;
     return mods.length ? `${nm} [${mods.join("; ")}]` : nm;
   });
+  const oneLine = (x: string) => x.replace(/\s*\n+\s*/g, " ").trim();
   const tweakText = (i: Item) => (i.tweaks ?? []).map((t) => `${t.source === "Other" ? "Other" : ix.talent.get(t.source)?.display ?? t.source.replace(/ talent$/, "")}: ${TWEAK_LABEL[t.effect]}`);
   const weapons = c.inventory.filter((i) => i.kind === "weapon");
   if (weapons.length) {
@@ -99,7 +100,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
       const s = ix.findSkill(st.skill);
       const dmg = st.addsBrawn ? rules.char(c, "brawn") + st.damage : st.damage;
       const p = s ? rules.skillPool(c, s) : null;
-      const special = [...st.qualities, ...attText(i, true).map((x) => `+${x}`), ...tweakText(i), ...st.notes.map(unlink), i.notes].filter(Boolean).join(", ");
+      const special = [...st.qualities, ...attText(i, true).map((x) => `+${x}`), ...tweakText(i), ...st.notes.map(unlink), oneLine(i.notes)].filter(Boolean).join(", ");
       out.push(`| ${nameOf(i, true)}${i.qty > 1 ? ` ×${i.qty}` : ""} | ${s ? LT(s.name, s.display) : cell(st.skill)} | ${dmg}${st.addsBrawn ? ` (Br+${st.damage})` : ""} | ${st.crit ?? "—"} | ${cell(st.range)} | ${cell(special)} | ${p ? dice(p.proficiency, p.ability) : ""} |`);
     }
     out.push("");
@@ -112,11 +113,11 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     out.push("## Armour & gear", "");
     for (const i of armour) {
       const st = itemStats(i, ix);
-      const extra = [...st.qualities, ...attText(i, false), ...tweakText(i), ...st.notes.map(unlink), i.notes].filter(Boolean);
+      const extra = [...st.qualities, ...attText(i, false), ...tweakText(i), ...st.notes.map(unlink), oneLine(i.notes)].filter(Boolean);
       out.push(`- ${i.equipped ? "**Worn:** " : ""}${nameOf(i, false)} — soak ${st.soak}, defence ${st.defense}${extra.length ? `; ${extra.join("; ")}` : ""}`);
     }
     for (const i of gear) {
-      const extra = [...attText(i, false), ...tweakText(i), i.notes].filter(Boolean);
+      const extra = [...attText(i, false), ...tweakText(i), oneLine(i.notes)].filter(Boolean);
       out.push(`- ${nameOf(i, false)}${i.qty > 1 ? ` ×${i.qty}` : ""}${extra.length ? ` — ${extra.join("; ")}` : ""}`);
     }
     out.push("");
@@ -128,7 +129,8 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     out.push("## Talents", "");
     for (const [note, r] of [...ranks].sort((a, b) => a[1].label.localeCompare(b[1].label))) {
       const t = ix.talent.get(note);
-      const head = `- **${t && !t.fromDataset ? L(note, r.label) : r.label}**${r.ranks > 1 || t?.ranked ? ` ${r.ranks}` : ""}${t?.activation ? ` · *${t.activation}*` : ""}`;
+      const from = (c.extraTalents ?? []).filter((x) => x.name === note && x.source).map((x) => x.source);
+      const head = `- **${t && !t.fromDataset ? L(note, r.label) : r.label}**${r.ranks > 1 || t?.ranked ? ` ${r.ranks}` : ""}${t?.activation ? ` · *${t.activation}*` : ""}${from.length ? ` · from ${from.join(", ")}` : ""}`;
       out.push(head);
       if (opt.talentText && t?.description) {
         out.push("");
@@ -214,7 +216,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
   for (const b of c.xpBonus) out.push(`| ${cell(b.label)} | ${b.amount} |`);
   for (const a of c.xpLog) out.push(`| ${cell([a.date, a.note].filter(Boolean).join(" — ") || "Award")} | ${a.amount} |`);
   out.push(`| **Total earned** | **${xp.total}** |`, "");
-  out.push(`Spent ${xp.spent}: characteristics ${xp.characteristics}, skills ${xp.skills}, specialisations ${xp.specializations}, talents ${xp.talents}` +
+  out.push(`Spent ${xp.spent}: characteristics ${xp.characteristics}, skills ${xp.skills}, specialisations ${xp.specializations}, talents ${xp.talents}${(c.extraTalents ?? []).some((t) => t.cost) ? ` (${(c.extraTalents ?? []).reduce((a, t) => a + t.cost, 0)} outside the trees)` : ""}` +
     `${xp.force ? `, Force ${xp.force}` : ""}${xp.signature ? `, signature ${xp.signature}` : ""}${xp.other ? `, other ${xp.other}` : ""}. **Unspent: ${xp.available}.**`, "");
 
   return out.join("\n");

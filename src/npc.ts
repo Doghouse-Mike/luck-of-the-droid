@@ -258,7 +258,7 @@ export function renderNpcSheet(c: Character, rules: Rules, opt: SheetOptions): s
 
   // Weapons: a table like the player-character sheet's.
   const known = (i: Item) => !i.custom && (i.kind === "weapon" ? ix.weapon.has(i.name) : i.kind === "armour" ? ix.armour.has(i.name) : ix.gear.has(i.name));
-  const extrasOf = (i: Item, inTable: boolean) => [...i.attachments.map((a) => (ix.attachment.has(a.name) ? L(a.name, a.name, inTable) : a.name)), ...(i.tweaks ?? []).map((t) => TWEAK_LABEL[t.effect]), i.notes].filter(Boolean);
+  const extrasOf = (i: Item, inTable: boolean) => [...i.attachments.map((a) => (ix.attachment.has(a.name) ? L(a.name, a.name, inTable) : a.name)), ...(i.tweaks ?? []).map((t) => TWEAK_LABEL[t.effect]), i.notes.replace(/\s*\n+\s*/g, " ").trim()].filter(Boolean);
   const weapons = c.inventory.filter((i) => i.kind === "weapon");
   if (weapons.length) {
     out.push("### Weapons", "", "| Weapon | Skill | Damage | Crit | Range | Qualities | Dice |", "|:--|:--|:-:|:-:|:--|:--|:--|");

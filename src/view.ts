@@ -600,6 +600,25 @@ export class CharacterView extends ItemView {
       if (!sp) { sec.createDiv({ text: "Not found in the vault." }); return; }
       this.tree(sec, c, r, e, sp);
     });
+
+    // Talents from outside the trees.
+    const extra = el.createDiv({ cls: "swrpg-spec" });
+    const eh = extra.createDiv({ cls: "swrpg-spec-head" });
+    eh.createEl("h3", { text: "Talents from outside the trees" });
+    this.button(eh, "Add talent…", () => this.pick(r.ix.c.talents.filter((t) => this.plugin.opts.homebrew || !t.homebrew), (t) => `${t.display}${t.ranked ? " (ranked)" : ""}`,
+      (t) => { (c.extraTalents ??= []).push({ name: t.name, ranks: 1, cost: 0, source: "" }); }, "Talent…"));
+    extra.createDiv({ cls: "swrpg-muted", text: "Droid hardware, cybernetics, a GM award… They count towards ranks and stats like tree talents. Set the XP they cost (0 if free)." });
+    for (const t of c.extraTalents ?? []) {
+      const row = extra.createDiv({ cls: "swrpg-row" });
+      const tal = r.ix.talent.get(t.name);
+      if (tal && !tal.fromDataset) this.link(row, tal.name, tal.display); else this.text(row, t.name, (v) => (t.name = v), "Talent");
+      row.createSpan({ cls: "swrpg-muted", text: "ranks" });
+      this.stepper(row, t.ranks, (v) => (t.ranks = v), 1, 10);
+      row.createSpan({ cls: "swrpg-muted", text: "XP" });
+      this.num(row, t.cost, (v) => (t.cost = v), "swrpg-num tiny");
+      this.text(row, t.source, (v) => (t.source = v), "From… (memory core, cybernetic arm…)").addClass("swrpg-grow");
+      this.button(row, "✕", () => { c.extraTalents!.splice(c.extraTalents!.indexOf(t), 1); this.changed(); });
+    }
   }
 
   private tree(sec: HTMLElement, c: Character, r: Rules, e: Character["specs"][number], sp: Spec) {

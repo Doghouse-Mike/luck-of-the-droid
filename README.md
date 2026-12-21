@@ -105,6 +105,25 @@ NPCs use the adversary rules instead of XP: characteristics, skill ranks and tal
 | **Folder paths** | Where each kind of rules note lives. |
 | **Rules data pack** | *Save rules data pack* writes `compendium.json` into the plugin folder. With it, the builder works in a vault that doesn't hold the wiki; names then show as plain text. |
 
+## From RPG Sessions
+
+RPG Sessions has no export, but its character page carries the whole character in the server-rendered payload.
+`tools/rpgsessions-decode.cjs` reads that payload (run Node with `--permission`, so the page's code gets no file,
+network or process access) and `tools/rpgsessions.ts` turns it into a builder character:
+
+```
+curl -sL https://app.rpgsessions.com/char/<id> | node --permission tools/rpgsessions-decode.cjs > char.json
+node build-tests/rpgsessions.mjs "<vault>" char.json          # dry run: lists what didn't match
+WRITE=1 node build-tests/rpgsessions.mjs "<vault>" char.json  # writes <vault>/Characters/<name>.md
+```
+
+- Trees map box by box onto the vault's specialisations; other talent groups (droid hardware, cybernetics…)
+  become talents outside the trees, with their XP cost.
+- Free skill ranks go species → specialisation → career. Characters are marked as past creation.
+- RPG Sessions' wounds, strain, soak, defence and XP are kept by hand there, so they can differ from the
+  rulebook numbers. The builder uses the rules and reports each difference; it adds a labelled XP adjustment so
+  the unspent XP matches RPG Sessions.
+
 ## OggDude datasets
 
 *Import OggDude dataset* (a .zip export or a DataCustom folder; also in settings) adds:

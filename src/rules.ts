@@ -82,6 +82,10 @@ export class Rules {
       const cur = m.get(t);
       m.set(t, { ranks: (cur?.ranks ?? 0) + 1, label: this.ix.talent.get(t)?.display ?? t.replace(/ talent$/, "") });
     }
+    for (const t of c.extraTalents ?? []) {
+      const cur = m.get(t.name);
+      m.set(t.name, { ranks: (cur?.ranks ?? 0) + Math.max(1, t.ranks), label: cur?.label ?? this.ix.talent.get(t.name)?.display ?? t.name.replace(/ talent$/, "") });
+    }
     for (const e of c.specs) {
       const sp = this.ix.spec.get(e.name); if (!sp) continue;
       for (const i of [...e.talents].sort((a, b) => a - b)) {
@@ -144,7 +148,7 @@ export class Rules {
     let skills = 0;
     for (const name of Object.keys(c.skills)) skills += this.skillXp(c, name, career.has(name));
     const specializations = c.specs.reduce((a, s) => a + s.cost, 0);
-    const talents = c.specs.reduce((a, s) => a + s.talents.reduce((b, i) => b + talentCost(i), 0), 0);
+    const talents = c.specs.reduce((a, s) => a + s.talents.reduce((b, i) => b + talentCost(i), 0), 0) + (c.extraTalents ?? []).reduce((a, t) => a + t.cost, 0);
     const treeXp = (kind: "force" | "signature") => c.powers.filter((p) => p.kind === kind).reduce((a, p) => a + treeCost(this.powerTree(p.kind, p.name), p.nodes), 0);
     const force = treeXp("force") + c.purchases.filter((p) => p.kind === "force").reduce((a, p) => a + p.cost, 0);
     const signature = treeXp("signature") + c.purchases.filter((p) => p.kind === "signature").reduce((a, p) => a + p.cost, 0);

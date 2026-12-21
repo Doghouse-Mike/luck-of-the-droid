@@ -14,6 +14,8 @@ export interface SpecEntry {
 export interface SkillEntry { free?: number; bought?: number; }
 /** A Force power or signature ability bought from its tree: owned boxes as "row,col". */
 export interface PowerEntry { kind: "force" | "signature"; name: string; nodes: string[]; }
+/** A talent from outside the specialisation trees: droid hardware, cybernetics, a GM award… */
+export interface ExtraTalent { name: string; ranks: number; cost: number; source: string; }
 export interface Purchase { kind: "force" | "signature" | "other"; name: string; detail: string; cost: number; }
 export interface XpAward { date: string; amount: number; note: string; }
 export interface Tracked { type: string; value: number; notes: string; }
@@ -88,6 +90,8 @@ export interface Character {
   speciesFreeRanks: number;
   forceRatingBase: number;
   powers: PowerEntry[];
+  /** Talents gained outside the trees; they count for ranks and stats like tree talents. */
+  extraTalents?: ExtraTalent[];
   /** Hand-priced XP spends: Force powers/signatures without tree data, and anything else. */
   purchases: Purchase[];
   /** null = the species' starting XP. */

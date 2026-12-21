@@ -99,3 +99,6 @@
 .swrpg-databar pre { max-height: 300px; overflow: auto; }
 
 .swrpg .swrpg-tweaks select { font-size: var(--font-ui-smaller); }
+
+/* NPC talent/ability wording fills its card. */
+.swrpg .swrpg-card > input.swrpg-text, .swrpg .swrpg-card > textarea.swrpg-text { width: 100%; margin-top: 6px; }

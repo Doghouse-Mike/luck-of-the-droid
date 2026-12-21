@@ -1,7 +1,9 @@
-import { App, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, normalizePath } from "obsidian";
+import { App, FuzzySuggestModal, Menu, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, normalizePath } from "obsidian";
 import { destructive } from "./ui";
 import { buildCompendium, Compendium, DEFAULT_FOLDERS, FolderSettings, Index, SourceFile } from "./compendium";
-import { Character, newCharacter } from "./model";
+import { ADVERSARY_TYPES, AdversaryType, Character, isNpc, newCharacter, newNpc } from "./model";
+import { AdversaryNote, npcFrontmatter, npcFromAdversary, npcFromCharacter, renderNpcSheet } from "./npc";
+import { SwaAdversary, isSwaList, npcFromSwa, npcToSwa } from "./swa";
 import { Rules } from "./rules";
 import { renderSheet } from "./sheet";
 import { isCharacterNote, readCharacter, sheetEdited, writeCharacter } from "./store";
@@ -14,6 +16,10 @@ import { mergePacks } from "./merge";
 export interface Settings {
   folders: FolderSettings;
   charactersFolder: string;
+  /** Where new NPC notes go. */
+  npcFolder: string;
+  /** The vault's adversary stat-block notes, offered as NPC templates. */
+  adversaryFolder: string;
   links: boolean;
   talentText: boolean;
   homebrew: boolean;
@@ -32,6 +38,8 @@ export interface Settings {
 const DEFAULTS: Settings = {
   folders: { ...DEFAULT_FOLDERS },
   charactersFolder: "Characters",
+  npcFolder: "Characters/NPCs",
+  adversaryFolder: "Adversaries & Creatures",
   links: true,
   talentText: true,
   homebrew: false,
@@ -44,6 +52,11 @@ const DEFAULTS: Settings = {
   exportToVault: false,
 };
 const PACK = "compendium.json";
+/** Note (in the dataset folder) holding an imported Star Wars Adversaries library. */
+const SWA_NOTE = "Star Wars Adversaries";
+
+/** A copyable NPC template: a vault adversary note or an entry from an imported Star Wars Adversaries file. */
+type Template = { label: string; note?: AdversaryNote; swa?: SwaAdversary };
 
 export default class SwrpgPlugin extends Plugin {
   opts!: Settings;
@@ -62,8 +75,22 @@ export default class SwrpgPlugin extends Plugin {
     this.registerHoverLinkSource(VIEW_TYPE, { display: "SWRPG Character Builder", defaultMod: false });
     this.addSettingTab(new SwrpgSettingTab(this.app, this));
 
-    this.addRibbonIcon("user-round-plus", "SWRPG: open character builder", () => this.openForActiveOrNew());
-    this.addCommand({ id: "new-character", name: "New character", callback: () => this.newCharacterPrompt() });
+    this.addRibbonIcon("user-round-plus", "SWRPG: character builder", (evt) => void this.ribbonMenu(evt));
+    this.addCommand({ id: "new-character", name: "New player character", callback: () => this.newCharacterPrompt() });
+    this.addCommand({ id: "new-npc", name: "New NPC (adversary)", callback: () => this.newNpcPrompt() });
+    this.addCommand({ id: "new-npc-from-template", name: "New NPC from an adversary stat block…", callback: () => void this.npcFromTemplatePrompt() });
+    this.addCommand({
+      id: "npc-from-character", name: "Make an NPC copy of this character",
+      checkCallback: (checking) => {
+        const f = this.app.workspace.getActiveFile();
+        const view = this.app.workspace.getActiveViewOfType(CharacterView);
+        const file = view?.file ?? f;
+        if (!file || file.extension !== "md") return false;
+        if (!checking) void this.npcFromCharacterFile(file);
+        return true;
+      },
+    });
+    this.addCommand({ id: "export-npcs-swa", name: "Export all NPCs (Star Wars Adversaries JSON)", callback: () => void this.exportAllSwa() });
     this.addCommand({
       id: "edit-character", name: "Edit current character in builder",
       checkCallback: (checking) => {
@@ -129,6 +156,12 @@ export default class SwrpgPlugin extends Plugin {
     this.registerEvent(this.app.vault.on("create", (f) => stale(f.path)));
     this.registerEvent(this.app.vault.on("delete", (f) => stale(f.path)));
     this.app.workspace.onLayoutReady(() => void this.migrateDatasets());
+    this.registerMarkdownCodeBlockProcessor("swrpg-adversaries", (src, el) => {
+      try {
+        const list = JSON.parse(src) as SwaAdversary[];
+        el.createDiv({ cls: "swrpg-editbar", text: `Star Wars Adversaries library: ${list.length} adversaries, offered by “New NPC from an adversary stat block”. Delete this note to remove it.` });
+      } catch { el.createDiv({ text: "Star Wars Adversaries library (unreadable)" }); }
+    });
     this.registerMarkdownCodeBlockProcessor("swrpg-dataset", (src, el) => {
       try {
         const p = JSON.parse(src) as DatasetPack;
@@ -193,9 +226,9 @@ export default class SwrpgPlugin extends Plugin {
       if (!(await this.conflictAsk)) return false;
     }
     const rules = await this.rules();
-    const sheet = renderSheet(c, rules, { links: this.linksOn(), talentText: this.opts.talentText });
+    const { sheet, npcLines } = this.sheetFor(c, rules);
     let written = "";
-    await this.app.vault.process(file, (prev) => (written = writeCharacter(c, sheet, prev)));
+    await this.app.vault.process(file, (prev) => (written = writeCharacter(c, sheet, prev, npcLines)));
     this.lastWritten.set(file.path, written);
     return true;
   }
@@ -211,14 +244,19 @@ export default class SwrpgPlugin extends Plugin {
     return normalizePath(`${dir}${base} rev ${Date.now()}.md`);
   }
 
+  sheetFor(c: Character, rules: Rules) {
+    const opt = { links: this.linksOn(), talentText: this.opts.talentText };
+    return isNpc(c) ? { sheet: renderNpcSheet(c, rules, opt), npcLines: npcFrontmatter(c, rules) } : { sheet: renderSheet(c, rules, opt), npcLines: [] };
+  }
+
   async createCharacterFile(c: Character): Promise<TFile> {
-    const folder = normalizePath(this.opts.charactersFolder);
+    const folder = normalizePath(isNpc(c) ? this.opts.npcFolder || "Characters/NPCs" : this.opts.charactersFolder);
     if (!this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
     let path = normalizePath(`${folder}/${c.name.replace(/[\\/:*?"<>|#^[\]]/g, "")}.md`);
     for (let n = 2; this.app.vault.getAbstractFileByPath(path); n++) path = normalizePath(`${folder}/${c.name} ${n}.md`);
     const rules = await this.rules();
-    const sheet = renderSheet(c, rules, { links: this.linksOn(), talentText: this.opts.talentText });
-    return this.app.vault.create(path, writeCharacter(c, sheet));
+    const { sheet, npcLines } = this.sheetFor(c, rules);
+    return this.app.vault.create(path, writeCharacter(c, sheet, "", npcLines));
   }
 
   async openView(file: TFile) {
@@ -240,6 +278,122 @@ export default class SwrpgPlugin extends Plugin {
     this.newCharacterPrompt();
   }
 
+  private async ribbonMenu(evt: MouseEvent) {
+    const m = new Menu();
+    const f = this.app.workspace.getActiveFile();
+    if (f && f.extension === "md" && isCharacterNote(await this.app.vault.cachedRead(f)))
+      m.addItem((i) => i.setTitle(`Edit “${f.basename}” in the builder`).setIcon("swords").onClick(() => void this.openView(f)));
+    m.addItem((i) => i.setTitle("New player character").setIcon("user-round-plus").onClick(() => this.newCharacterPrompt()));
+    m.addItem((i) => i.setTitle("New NPC (adversary)").setIcon("skull").onClick(() => this.newNpcPrompt()));
+    m.addItem((i) => i.setTitle("New NPC from an adversary stat block…").setIcon("copy").onClick(() => void this.npcFromTemplatePrompt()));
+    m.addSeparator();
+    m.addItem((i) => i.setTitle("Import character or NPCs…").setIcon("import").onClick(() => this.importPrompt()));
+    m.showAtMouseEvent(evt);
+  }
+
+  newNpcPrompt() {
+    new NewNpcModal(this.app, async (name, type) => {
+      const file = await this.createCharacterFile(newNpc(name || "New NPC", type));
+      await this.openView(file);
+    }).open();
+  }
+
+  /** Vault adversary notes (by their adversary_type property) plus any imported Star Wars Adversaries library. */
+  async templates(): Promise<Template[]> {
+    const out: Template[] = [];
+    const folder = normalizePath(this.opts.adversaryFolder) + "/";
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (!f.path.startsWith(folder)) continue;
+      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
+      if (!fm?.adversary_type) continue;
+      out.push({ label: `${f.basename} — ${String(fm.adversary_type)} · vault`, note: { name: f.basename, path: f.path, fm: fm, body: "" } });
+    }
+    for (const a of await this.loadSwaLibrary()) {
+      const book = (a.tags ?? []).find((t) => t.startsWith("book:"))?.slice(5);
+      const src = (a.tags ?? []).find((t) => t.startsWith("source:"))?.slice(7);
+      out.push({ label: `${a.name} — ${a.type} · Star Wars Adversaries${book ? ` (${book})` : ""}${src && src !== "Official" ? ` · ${src}` : ""}`, swa: a });
+    }
+    return out.sort((a, b) => a.label.localeCompare(b.label));
+  }
+
+  async npcFromTemplatePrompt() {
+    const list = await this.templates();
+    if (!list.length) { new Notice(`No adversary notes found in “${this.opts.adversaryFolder}”, and no Star Wars Adversaries file imported.`); return; }
+    new TemplatePicker(this.app, list, async (t) => {
+      const rules = await this.rules();
+      let c: Character, notes: string[] = [];
+      if (t.note) {
+        const f = this.app.vault.getFileByPath(t.note.path);
+        const body = f ? (await this.app.vault.cachedRead(f)).replace(/^---\n[\s\S]*?\n---\n/, "") : "";
+        c = npcFromAdversary({ ...t.note, body }, rules.ix);
+      } else ({ character: c, notes } = npcFromSwa(t.swa!, rules.ix));
+      const file = await this.createCharacterFile(c);
+      await this.openView(file);
+      if (notes.length) new Notice(`Copied ${c.name}. Not matched:\n• ${notes.join("\n• ")}`, 10000);
+    }).open();
+  }
+
+  async npcFromCharacterFile(file: TFile) {
+    const pc = readCharacter(await this.app.vault.read(file));
+    if (!pc) { new Notice("That note isn't a builder character."); return; }
+    if (isNpc(pc)) { new Notice(`${pc.name} is already an NPC.`); return; }
+    const c = npcFromCharacter(pc, await this.rules());
+    const out = await this.createCharacterFile(c);
+    await this.openView(out);
+    new Notice(`Made “${out.basename}”, a nemesis with ${pc.name}'s numbers. Change its type on the Profile tab.`);
+  }
+
+  async loadSwaLibrary(): Promise<SwaAdversary[]> {
+    const f = this.app.vault.getFileByPath(this.datasetPath(SWA_NOTE));
+    if (!f) return [];
+    const m = /```swrpg-adversaries\n([\s\S]*?)\n```/.exec(await this.app.vault.cachedRead(f));
+    try { return m ? (JSON.parse(m[1]) as SwaAdversary[]) : []; } catch { return []; }
+  }
+
+  /** A Star Wars Adversaries file: a handful become NPC notes; a big one (their whole database) becomes the template library. */
+  async importSwa(list: SwaAdversary[]) {
+    if (list.length > 12) {
+      const folder = normalizePath(this.opts.datasetFolder);
+      if (!this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
+      const text = `---\ntags:\n  - swrpg/dataset\n---\nAdversaries imported from a Star Wars Adversaries (swa.stoogoff.com) file, for **New NPC from an adversary stat block**.\n\n\`\`\`swrpg-adversaries\n${JSON.stringify(list)}\n\`\`\`\n`;
+      const path = this.datasetPath(SWA_NOTE);
+      const existing = this.app.vault.getFileByPath(path);
+      if (existing) await this.app.vault.process(existing, () => text); else await this.app.vault.create(path, text);
+      new Notice(`Saved ${list.length} adversaries as NPC templates (${path}). Use “New NPC from an adversary stat block” to copy one.`, 8000);
+      return;
+    }
+    const rules = await this.rules();
+    let last: TFile | null = null;
+    const notes: string[] = [];
+    for (const a of list) {
+      const r = npcFromSwa(a, rules.ix);
+      last = await this.createCharacterFile(r.character);
+      notes.push(...r.notes.map((x) => `${a.name}: ${x}`));
+    }
+    if (last) await this.openView(last);
+    new Notice(`Imported ${list.length} NPC${list.length > 1 ? "s" : ""} into ${this.opts.npcFolder}.${notes.length ? `\n\nNot matched:\n• ${notes.join("\n• ")}` : ""}`, notes.length ? 12000 : 5000);
+  }
+
+  async exportSwa(file: TFile) {
+    const c = readCharacter(await this.app.vault.read(file));
+    if (!c || !isNpc(c)) { new Notice("That note isn't a builder NPC."); return; }
+    await this.saveExport(`${c.name}.swa.json`, JSON.stringify([npcToSwa(c, await this.rules())], null, 1), "application/json");
+  }
+
+  async exportAllSwa() {
+    const rules = await this.rules();
+    const out: SwaAdversary[] = [];
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      const text = await this.app.vault.cachedRead(f);
+      if (!isCharacterNote(text)) continue;
+      const c = readCharacter(text);
+      if (c && isNpc(c)) out.push(npcToSwa(c, rules));
+    }
+    if (!out.length) { new Notice("No builder NPCs in this vault yet."); return; }
+    await this.saveExport("swrpg-npcs.swa.json", JSON.stringify(out, null, 1), "application/json");
+    new Notice(`Exported ${out.length} NPCs. In Star Wars Adversaries, use Import to load them.`);
+  }
+
   newCharacterPrompt() {
     new TextPrompt(this.app, "New character", "Name", async (name) => {
       const file = await this.createCharacterFile(newCharacter(name || "New Character"));
@@ -253,8 +407,13 @@ export default class SwrpgPlugin extends Plugin {
       const f = input.files?.[0];
       if (!f) return;
       try {
+        const text = await f.text();
+        if (text.trimStart().startsWith("[")) {
+          const list = JSON.parse(text) as unknown;
+          if (isSwaList(list)) { await this.importSwa(list); return; }
+        }
         const rules = await this.rules();
-        const { character, notes } = importAny(await f.text(), rules);
+        const { character, notes } = importAny(text, rules);
         const file = await this.createCharacterFile(character);
         await this.openView(file);
         new Notice(`Imported ${character.name}.${notes.length ? `\n${notes.length} things need checking — see the builder's warnings.` : ""}`);
@@ -287,6 +446,7 @@ export default class SwrpgPlugin extends Plugin {
   async exportOggDude(file: TFile) {
     const c = readCharacter(await this.app.vault.read(file));
     if (!c) { new Notice("That note isn't a builder character."); return; }
+    if (isNpc(c)) { new Notice("OggDude's format is for player characters. Export NPCs as Star Wars Adversaries JSON instead."); return; }
     const { xml, notes } = exportOggDude(c, await this.rules());
     await this.saveExport(`${c.name}.xml`, xml, "application/xml");
     new Notice(`Exported ${c.name} as OggDude XML (also imports into RPG Sessions).${notes.length ? `\n\nNot carried over:\n• ${notes.join("\n• ")}` : ""}`, notes.length ? 15000 : 5000);
@@ -468,6 +628,34 @@ class TextPrompt extends Modal {
   onClose() { this.contentEl.empty(); }
 }
 
+class NewNpcModal extends Modal {
+  constructor(app: App, private done: (name: string, type: AdversaryType) => void | Promise<void>) { super(app); }
+  onOpen() {
+    this.titleEl.setText("New NPC");
+    let name = "", type: AdversaryType = "Rival";
+    const go = () => { this.close(); void this.done(name.trim(), type); };
+    new Setting(this.contentEl).setName("Name").addText((t) => {
+      t.onChange((v) => (name = v));
+      t.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+      window.setTimeout(() => t.inputEl.focus(), 0);
+    });
+    new Setting(this.contentEl).setName("Type").setDesc("Minions come in groups; rivals are named mooks; nemeses are full characters with strain.")
+      .addDropdown((d) => { for (const t of ADVERSARY_TYPES) d.addOption(t, t); d.setValue(type).onChange((v) => (type = v as AdversaryType)); });
+    new Setting(this.contentEl).addButton((b) => b.setButtonText("Create").setCta().onClick(go));
+  }
+  onClose() { this.contentEl.empty(); }
+}
+
+class TemplatePicker extends FuzzySuggestModal<Template> {
+  constructor(app: App, private list: Template[], private chosen: (t: Template) => void | Promise<void>) {
+    super(app);
+    this.setPlaceholder("Copy which adversary? (vault notes and imported Star Wars Adversaries)");
+  }
+  getItems() { return this.list; }
+  getItemText(t: Template) { return t.label; }
+  onChooseItem(t: Template) { void this.chosen(t); }
+}
+
 class SwrpgSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: SwrpgPlugin) { super(app, plugin); }
   display() {
@@ -476,6 +664,10 @@ class SwrpgSettingTab extends PluginSettingTab {
     el.empty();
     new Setting(el).setName("Characters folder").setDesc("Where new character notes are created.")
       .addText((t) => t.setValue(s.charactersFolder).onChange(async (v) => { s.charactersFolder = v || "Characters"; await this.plugin.saveSettings(); }));
+    new Setting(el).setName("NPC folder").setDesc("Where new NPC (adversary) notes are created.")
+      .addText((t) => t.setValue(s.npcFolder).onChange(async (v) => { s.npcFolder = v || "Characters/NPCs"; await this.plugin.saveSettings(); }));
+    new Setting(el).setName("Adversary notes folder").setDesc("Notes here with an adversary_type property are offered as templates for new NPCs.")
+      .addText((t) => t.setValue(s.adversaryFolder).onChange(async (v) => { s.adversaryFolder = v || "Adversaries & Creatures"; await this.plugin.saveSettings(); }));
     new Setting(el).setName("Link to rules notes").setDesc("Skills, talents, gear and so on link to their wiki notes. Turn off for sheets you'll share outside this vault.")
       .addToggle((t) => t.setValue(s.links).onChange(async (v) => { s.links = v; await this.plugin.saveSettings(); }));
     new Setting(el).setName("Talent rules text on the sheet").setDesc("Print each talent's full description under its name.")
@@ -491,7 +683,7 @@ class SwrpgSettingTab extends PluginSettingTab {
 
     new Setting(el).setName("OggDude datasets").setHeading().setDesc("Import OggDude Character Generator datasets to add talent tree connections, Force power and signature ability trees, and content the wiki lacks (reSpec, homebrew). Entries matching a vault note only fill gaps; differing ones are added as named variants. Earlier datasets win clashes.");
     for (const file of s.datasets) {
-      new Setting(el).setName(file).addButton((b) => destructive(b.setButtonText("Remove")).onClick(async () => { await this.plugin.removePack(file); this.display(); }));
+      new Setting(el).setName(file).addButton((b) => destructive(b.setButtonText("Remove")).onClick(async () => { await this.plugin.removePack(file); this.update(); }));
     }
     const imp = new Setting(el).setName("Import a dataset")
       .addButton((b) => b.setButtonText("From .zip").onClick(() => this.plugin.importDatasetPrompt(false)));

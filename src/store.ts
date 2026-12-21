@@ -1,6 +1,7 @@
 // A character lives in one Markdown note: frontmatter, the generated sheet between markers,
 // anything the user writes outside the markers (kept untouched), and the data as JSON in a hidden comment.
-import { Character, normalise } from "./model";
+import { Character, isNpc, normalise } from "./model";
+import { NPC_MANAGED } from "./npc";
 
 // The sheet sits between two plugin-rendered code blocks, so no marker text shows in Live Preview:
 // `swrpg-edit` (the "Edit in builder" bar) opens it and `swrpg-end` (a small divider) closes it.
@@ -12,7 +13,8 @@ const DATA_RE = /```swrpg-data\n([\s\S]*?)\n```\n?|%%\s*swrpg-character\s*\n```j
 // Sheet: current blocks, or the older %% / <!-- --> markers (whose sheet also began with an swrpg-edit bar, or not).
 const SHEET_RE = /(?:```swrpg-edit\nswrpg-sheet:start[^\n]*\n```|<!-- swrpg-sheet:start[^>]*-->|%% swrpg-sheet:start[^\n]*%%)\n([\s\S]*?)(?:```swrpg-end\n[^\n]*\n```|<!-- swrpg-sheet:end -->|%% swrpg-sheet:end %%)\n?/;
 const FM_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
-const MANAGED = new Set(["swrpg-character", "player", "species", "career", "specializations", "tags"]);
+const MANAGED = new Set(["swrpg-character", "swrpg-npc", "player", "species", "career", "specializations", "tags"]);
+const MANAGED_NPC = new Set([...MANAGED, ...NPC_MANAGED]);
 
 export function isCharacterNote(text: string) { return DATA_RE.test(text); }
 
@@ -38,7 +40,7 @@ export function sheetEdited(text: string): boolean {
 }
 
 /** Top-level frontmatter entries the builder doesn't manage, kept verbatim. */
-function userFrontmatter(previous: string): string[] {
+function userFrontmatter(previous: string, managed = MANAGED): string[] {
   const m = FM_RE.exec(previous);
   if (!m) return [];
   const entries: string[][] = [];
@@ -46,11 +48,12 @@ function userFrontmatter(previous: string): string[] {
     if (/^[^\s#-][^:]*:/.test(line)) entries.push([line]);
     else if (entries.length) entries[entries.length - 1].push(line);
   }
-  return entries.filter((e) => !MANAGED.has(e[0].split(":")[0].trim())).map((e) => e.join("\n"));
+  return entries.filter((e) => !managed.has(e[0].split(":")[0].trim())).map((e) => e.join("\n"));
 }
 
-function frontmatter(c: Character, keep: string[]) {
+function frontmatter(c: Character, keep: string[], npcLines: string[]) {
   const q = (s: string) => JSON.stringify(s);
+  if (isNpc(c)) return ["---", "swrpg-character: true", "swrpg-npc: true", ...npcLines, "tags:", "  - swrpg/npc", ...keep, "---", ""].join("\n");
   return [
     "---",
     `swrpg-character: true`,
@@ -68,13 +71,13 @@ function frontmatter(c: Character, keep: string[]) {
 }
 
 /** Produce the full note text. `previous` keeps the user's own writing outside the generated parts. */
-export function writeCharacter(c: Character, sheet: string, previous = ""): string {
+export function writeCharacter(c: Character, sheet: string, previous = "", npcLines: string[] = []): string {
   const inner = `\n${sheet.trim()}\n`;
   c.sheetHash = hashText(inner.trim());
   const data = DATA_BLOCK(JSON.stringify(c, null, 1));
   const block = `${SHEET_START}\n${inner}\n${SHEET_END}\n`;
-  if (!previous || !isCharacterNote(previous)) return `${frontmatter(c, [])}${block}\n${data}`;
+  if (!previous || !isCharacterNote(previous)) return `${frontmatter(c, [], npcLines)}${block}\n${data}`;
   let rest = previous.replace(FM_RE, "").replace(DATA_RE, "");
   rest = SHEET_RE.test(rest) ? rest.replace(SHEET_RE, () => block) : block + rest;
-  return `${frontmatter(c, userFrontmatter(previous))}${rest.trimEnd()}\n\n${data}`;
+  return `${frontmatter(c, userFrontmatter(previous, isNpc(c) ? MANAGED_NPC : MANAGED), npcLines)}${rest.trimEnd()}\n\n${data}`;
 }

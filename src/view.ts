@@ -1,7 +1,7 @@
 import { FuzzySuggestModal, ItemView, Keymap, MarkdownRenderer, Modal, Notice, Setting, TFile, ViewStateResult, WorkspaceLeaf, debounce } from "obsidian";
 import { destructive } from "./ui";
 import { CHARS, CHAR_ABBR, CharKey, Skill, Spec } from "./compendium";
-import { Character, Item, PowerEntry, Tracked, TweakEffect } from "./model";
+import { ADVERSARY_TYPES, Character, Item, NpcData, PowerEntry, Tracked, TweakEffect, isNpc } from "./model";
 import type { AbilityTree } from "./dataset";
 import { buyable, nodeId, treeCost } from "./powers";
 import { OTHER_TWEAKS, TALENT_TWEAKS, TWEAK_LABEL, hardPointsUsed, itemStats } from "./items";
@@ -15,7 +15,8 @@ const TABS = [
   ["basics", "Basics"], ["skills", "Characteristics & skills"], ["talents", "Talents"], ["force", "Force & other XP"],
   ["gear", "Gear"], ["story", "Story"], ["xp", "XP"],
 ] as const;
-type Tab = (typeof TABS)[number][0];
+const NPC_TABS = [["profile", "Profile"], ["npcskills", "Skills"], ["npctalents", "Talents & abilities"], ["gear", "Gear"], ["npcnotes", "Tactics & notes"]] as const;
+type Tab = (typeof TABS)[number][0] | (typeof NPC_TABS)[number][0];
 const CHAR_NAME: Record<CharKey, string> = { brawn: "Brawn", agility: "Agility", intellect: "Intellect", cunning: "Cunning", willpower: "Willpower", presence: "Presence" };
 
 class Picker<T> extends FuzzySuggestModal<T> {
@@ -163,6 +164,9 @@ export class CharacterView extends ItemView {
     name.onchange = () => { c.name = name.value || c.name; this.changed(); (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.(); };
     const actions = head.createDiv({ cls: "swrpg-actions" });
     this.button(actions, "Open sheet", () => { if (this.file) void this.app.workspace.getLeaf("split").openFile(this.file); });
+    const npc = isNpc(c);
+    if (npc && !NPC_TABS.some(([id]) => id === this.tab)) this.tab = "profile";
+    if (!npc && !TABS.some(([id]) => id === this.tab)) this.tab = "basics";
     this.button(actions, "Export JSON", () => { if (this.file) void this.plugin.exportFile(this.file); });
     for (const [key, label] of [["homebrew", "Homebrew"], ["respec", "reSpec"]] as const) {
       const l = actions.createEl("label", { cls: "swrpg-toggle", text: label });
@@ -176,7 +180,8 @@ export class CharacterView extends ItemView {
         this.render();
       };
     }
-    this.button(actions, "Export OggDude XML", () => { if (this.file) void this.plugin.exportOggDude(this.file); });
+    if (npc) this.button(actions, "Export Star Wars Adversaries JSON", () => { if (this.file) void this.plugin.exportSwa(this.file); });
+    else this.button(actions, "Export OggDude XML", () => { if (this.file) void this.plugin.exportOggDude(this.file); });
 
     const strip = root.createDiv({ cls: "swrpg-strip" });
     const stat = (label: string, value: string | number, cls = "") => {
@@ -184,10 +189,12 @@ export class CharacterView extends ItemView {
       s.createDiv({ text: String(value), cls: "swrpg-stat-value" });
       s.createDiv({ text: label, cls: "swrpg-stat-label" });
     };
-    stat("XP unspent", xp.available, xp.available < 0 ? "is-bad" : "is-xp");
-    stat("XP earned", xp.total);
+    if (npc) stat("Type", c.npc.type, "is-xp");
+    else { stat("XP unspent", xp.available, xp.available < 0 ? "is-bad" : "is-xp"); stat("XP earned", xp.total); }
     for (const k of CHARS) stat(CHAR_ABBR[k], r.char(c, k));
-    stat("Wounds", d.wounds); stat("Strain", d.strain); stat("Soak", d.soak);
+    stat(npc && c.npc.type === "Minion" ? "Wounds each" : "Wounds", d.wounds);
+    if (!npc || c.npc.type === "Nemesis") stat("Strain", d.strain);
+    stat("Soak", d.soak);
     stat("Def M/R", `${d.defMelee}/${d.defRanged}`);
     stat("Enc", `${d.encumbrance}/${d.encThreshold}`, d.encumbrance > d.encThreshold ? "is-bad" : "");
     if (d.forceRating) stat("Force", d.forceRating);
@@ -202,7 +209,7 @@ export class CharacterView extends ItemView {
     }
 
     const tabs = root.createDiv({ cls: "swrpg-tabs" });
-    for (const [id, label] of TABS) {
+    for (const [id, label] of npc ? NPC_TABS : TABS) {
       const t = tabs.createEl("button", { text: label, cls: id === this.tab ? "is-active" : "" });
       t.onclick = () => { this.tab = id; this.render(); };
     }
@@ -215,8 +222,159 @@ export class CharacterView extends ItemView {
       case "gear": this.gear(body, c, r); break;
       case "story": this.story(body, c); break;
       case "xp": this.xpTab(body, c, r); break;
+      case "profile": this.npcProfile(body, c, c.npc!, r); break;
+      case "npcskills": this.npcSkills(body, c, c.npc!, r); break;
+      case "npctalents": this.npcTalents(body, c, c.npc!, r); break;
+      case "npcnotes": this.npcNotes(body, c, c.npc!); break;
     }
     root.scrollTop = scroll;
+  }
+
+  // ---------- NPCs ----------
+  /** A number input where blank means "work it out". */
+  private override(parent: HTMLElement, label: string, value: number | null, auto: number, set: (v: number | null) => void) {
+    const f = this.field(parent, label);
+    const i = f.createEl("input", { type: "number", cls: "swrpg-num" });
+    i.value = value == null ? "" : String(value);
+    i.placeholder = `${auto} (auto)`;
+    i.onchange = () => { set(i.value.trim() === "" ? null : Number(i.value)); this.changed(); };
+    f.createSpan({ cls: "swrpg-muted", text: value == null ? " worked out" : ` set (auto would be ${auto})` });
+  }
+
+  private npcProfile(el: HTMLElement, c: Character, n: NpcData, r: Rules) {
+    const ix = r.ix;
+    const top = el.createDiv({ cls: "swrpg-grid2" });
+    const tf = this.field(top, "Adversary type").createEl("select");
+    for (const t of ADVERSARY_TYPES) tf.createEl("option", { text: t, value: t });
+    tf.value = n.type;
+    tf.onchange = () => { n.type = tf.value as NpcData["type"]; this.changed(); };
+    if (n.type === "Minion") this.stepper(this.field(top, "Minions in the group"), n.groupSize, (v) => (n.groupSize = v), 1, 20);
+    el.createDiv({ cls: "swrpg-muted", text: n.type === "Minion"
+      ? "Minions: no strain (strain damage becomes wounds), no individual skill ranks — a group's skill rank is one less than its size, and Critical Injuries defeat a minion outright."
+      : n.type === "Rival" ? "Rivals: no strain threshold (strain damage becomes wounds), and they're defeated at their wound threshold or by any Critical Injury the GM chooses."
+      : "Nemeses: full characters, with a strain threshold and Critical Injuries like a player character's." });
+
+    const sf = this.field(el, "Species (optional)");
+    const row = sf.createDiv({ cls: "swrpg-row" });
+    const sp = r.species(c);
+    if (sp) this.link(row, sp.name); else row.createSpan({ text: c.species || "None", cls: "swrpg-muted" });
+    this.button(row, sp ? "Change" : "Choose species", () => this.pick(
+      ix.c.species.filter((s) => this.plugin.opts.homebrew || !s.homebrew),
+      (s) => `${s.name} — ${CHARS.map((k) => s.chars[k]).join("/")} · WT ${s.wound} · ST ${s.strain}`,
+      (s) => { c.species = s.name; }, "Species…"));
+    if (sp) {
+      this.button(row, "Use species characteristics", () => { for (const k of CHARS) n.chars[k] = sp.chars[k]; this.changed(); });
+      if (sp.abilities) this.button(row, "Add species abilities", () => {
+        for (const para of sp.abilities.split(/\n+/).map((x) => x.replace(/^[-*]\s*/, "").trim()).filter(Boolean)) {
+          const m = /^\*\*([^*]+?):?\*\*:?\s*(.*)$/.exec(para);
+          n.abilities.push(m ? { name: m[1].replace(/:$/, ""), text: m[2] } : { name: para.slice(0, 40), text: para });
+        }
+        this.changed();
+      });
+    }
+    if (c.speciesNotes) el.createDiv({ cls: "swrpg-warnings", text: c.speciesNotes });
+
+    el.createEl("h3", { text: "Characteristics" });
+    const chars = el.createDiv({ cls: "swrpg-chars" });
+    for (const k of CHARS) {
+      const box = chars.createDiv({ cls: "swrpg-char" });
+      this.link(box, CHAR_NAME[k]);
+      this.stepper(box, n.chars[k], (v) => (n.chars[k] = v), 1, 7);
+    }
+
+    el.createEl("h3", { text: "Stat block" });
+    el.createDiv({ cls: "swrpg-muted", text: "Leave a box blank to work it out from characteristics, armour and talents (player-character formulas; minions: Brawn + 3 wounds each). Published adversaries often differ, so type the number to fix it." });
+    const auto = r.derived({ ...c, npc: { ...n, soak: null, wounds: null, strain: null, defMelee: null, defRanged: null } });
+    const g = el.createDiv({ cls: "swrpg-grid3" });
+    this.override(g, "Soak", n.soak, auto.soak, (v) => (n.soak = v));
+    this.override(g, n.type === "Minion" ? "Wounds (each)" : "Wound threshold", n.wounds, auto.wounds, (v) => (n.wounds = v));
+    if (n.type === "Nemesis") this.override(g, "Strain threshold", n.strain, auto.strain, (v) => (n.strain = v));
+    this.override(g, "Melee defence", n.defMelee, auto.defMelee, (v) => (n.defMelee = v));
+    this.override(g, "Ranged defence", n.defRanged, auto.defRanged, (v) => (n.defRanged = v));
+    this.num(this.field(g, "Force rating"), c.forceRatingBase, (v) => (c.forceRatingBase = v));
+    if (n.template) el.createDiv({ cls: "swrpg-muted", text: `Copied from ${n.template}.` });
+  }
+
+  private npcSkills(el: HTMLElement, c: Character, n: NpcData, r: Rules) {
+    const minion = n.type === "Minion";
+    el.createDiv({ cls: "swrpg-muted", text: minion
+      ? `Tick the group's skills. A group of ${n.groupSize} rolls them at rank ${Math.min(5, n.groupSize - 1)}.`
+      : "Set ranks directly — adversaries don't pay XP." });
+    const t = el.createEl("table", { cls: "swrpg-skills" });
+    const cg = t.createEl("colgroup");
+    for (const w of ["auto", "4em", "9em", "8em"]) cg.createEl("col").style.width = w;
+    for (const type of ["General", "Combat", "Knowledge"] as const) {
+      const gr = t.createEl("tr", { cls: "swrpg-skill-group" });
+      gr.createEl("th", { text: `${type} skills`, attr: { colspan: "4" } });
+      for (const s of r.ix.c.skills.filter((x) => x.type === type)) {
+        const tr = t.createEl("tr");
+        const has = s.name in n.skills;
+        const nm = tr.createEl("td");
+        this.link(nm, s.name, s.display);
+        tr.createEl("td", { text: CHAR_ABBR[s.char] }).addClass("swrpg-muted");
+        const rk = tr.createEl("td");
+        if (minion) {
+          const cb = rk.createEl("input", { type: "checkbox" });
+          cb.checked = has;
+          cb.onchange = () => { if (cb.checked) n.skills[s.name] = 0; else delete n.skills[s.name]; this.changed(); };
+        } else this.stepper(rk, n.skills[s.name] ?? 0, (v) => { if (v > 0) n.skills[s.name] = v; else delete n.skills[s.name]; }, 0, 5);
+        const p = r.skillPool(c, s);
+        tr.createEl("td", { text: has || !minion ? dice(p.proficiency, p.ability) : "" });
+      }
+    }
+  }
+
+  private npcTalents(el: HTMLElement, c: Character, n: NpcData, r: Rules) {
+    const ix = r.ix;
+    const top = el.createDiv({ cls: "swrpg-row" });
+    top.createEl("strong", { text: "Talents" });
+    this.button(top, "Add talent…", () => this.pick(ix.c.talents.filter((t) => this.plugin.opts.homebrew || !t.homebrew), (t) => `${t.display}${t.ranked ? " (ranked)" : ""}${t.activation ? ` — ${t.activation}` : ""}`,
+      (t) => { const cur = n.talents.find((x) => x.name === t.name); if (cur) cur.ranks++; else n.talents.push({ name: t.name, ranks: 1 }); }, "Talent…"));
+    this.button(top, "Custom talent", () => { n.talents.push({ name: "New talent", ranks: 1, text: "" }); this.changed(); });
+    if (!n.talents.some((t) => t.name === "Adversary talent") && n.type !== "Minion")
+      this.button(top, "Add Adversary", () => { n.talents.push({ name: "Adversary talent", ranks: 1 }); this.changed(); });
+    for (const t of n.talents) {
+      const tal = ix.talent.get(t.name);
+      const card = el.createDiv({ cls: "swrpg-card" });
+      const row = card.createDiv({ cls: "swrpg-row" });
+      if (tal) this.link(row, tal.name, tal.display);
+      else this.text(row, t.name, (v) => (t.name = v), "Talent name");
+      this.stepper(row, t.ranks, (v) => (t.ranks = v), 1, 10);
+      this.button(row, "✕", () => { n.talents.splice(n.talents.indexOf(t), 1); this.changed(); });
+      this.text(card, t.text ?? "", (v) => (t.text = v || undefined), tal ? "Stat-block wording (blank = first sentence of the talent's rules)" : "What it does").addClass("swrpg-grow");
+    }
+    const ab = el.createDiv({ cls: "swrpg-row" });
+    ab.createEl("strong", { text: "Abilities" });
+    this.button(ab, "Add ability", () => { n.abilities.push({ name: "", text: "" }); this.changed(); });
+    for (const [label, a] of [["Silhouette 0", { name: "Silhouette 0", text: "" }], ["Droid", { name: "Droid", text: "does not need to breathe, eat, or drink and can survive in vacuum and underwater; immune to poisons and toxins" }]] as const)
+      if (!n.abilities.some((x) => x.name === a.name)) this.button(ab, `+ ${label}`, () => { n.abilities.push({ ...a }); this.changed(); });
+    for (const a of n.abilities) {
+      const card = el.createDiv({ cls: "swrpg-card" });
+      const row = card.createDiv({ cls: "swrpg-row" });
+      this.text(row, a.name, (v) => (a.name = v), "Ability name");
+      this.button(row, "✕", () => { n.abilities.splice(n.abilities.indexOf(a), 1); this.changed(); });
+      this.text(card, a.text, (v) => (a.text = v), "What it does", true);
+    }
+  }
+
+  private npcNotes(el: HTMLElement, c: Character, n: NpcData) {
+    this.text(this.field(el, "Tactics & GM notes"), n.tactics, (v) => (n.tactics = v), "How they fight, what they want, when they flee…", true);
+    const mot = el.createDiv({ cls: "swrpg-card" });
+    const mo = mot.createDiv({ cls: "swrpg-row" });
+    mo.createEl("strong", { text: "Motivations" });
+    this.button(mo, "Add", () => { c.motivations.push({ kind: "Motivation", name: "", notes: "" }); this.changed(); });
+    for (const m of c.motivations) {
+      const row = mot.createDiv({ cls: "swrpg-row" });
+      this.text(row, m.kind, (v) => (m.kind = v), "Ambition / Cause / Belief…");
+      this.text(row, m.name, (v) => (m.name = v), "Specific");
+      this.text(row, m.notes, (v) => (m.notes = v), "Notes").addClass("swrpg-grow");
+      this.button(row, "✕", () => { c.motivations.splice(c.motivations.indexOf(m), 1); this.changed(); });
+    }
+    const d = el.createDiv({ cls: "swrpg-grid3" });
+    for (const k of ["gender", "age", "height", "build", "hair", "eyes"] as const)
+      this.text(this.field(d, k[0].toUpperCase() + k.slice(1)), c.description[k], (v) => (c.description[k] = v));
+    this.text(this.field(el, "Appearance"), c.description.features, (v) => (c.description.features = v), "", true);
+    this.text(this.field(el, "Background"), c.description.background, (v) => (c.description.background = v), "", true);
   }
 
   private basics(el: HTMLElement, c: Character, r: Rules) {

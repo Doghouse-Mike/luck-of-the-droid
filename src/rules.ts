@@ -1,7 +1,7 @@
 // FFG Star Wars RPG (EotE / AoR / FaD core rules) cost and derived-stat calculations.
 // Numbers here are the core rulebooks' character creation & advancement rules.
 import { CHARS, CharKey, Index, Skill, Spec } from "./compendium";
-import type { Character } from "./model";
+import { Character, isNpc } from "./model";
 import { TALENT_TWEAKS, hardPointsUsed, itemStats } from "./items";
 import { connected, treeCost } from "./powers";
 
@@ -27,7 +27,7 @@ export class Rules {
   career(c: Character) { return this.ix.career.get(c.career); }
 
   baseChar(c: Character, k: CharKey) { return this.species(c)?.chars[k] ?? 2; }
-  char(c: Character, k: CharKey) { return this.baseChar(c, k) + (c.charBuys[k] ?? 0) + (c.charBonus[k] ?? 0) + this.dedication(c, k); }
+  char(c: Character, k: CharKey) { if (isNpc(c)) return c.npc.chars[k] ?? 1; return this.baseChar(c, k) + (c.charBuys[k] ?? 0) + (c.charBonus[k] ?? 0) + this.dedication(c, k); }
 
   /** Dedication ranks whose chosen characteristic is k. */
   dedication(c: Character, k: CharKey) {
@@ -51,7 +51,13 @@ export class Rules {
   }
   nextSpecCost(c: Character, spec: Spec) { return specCostFor(c.specs.length + 1, this.isInCareer(c, spec)); }
 
-  skillRank(c: Character, name: string) { const e = c.skills[name]; return (e?.free ?? 0) + (e?.bought ?? 0); }
+  skillRank(c: Character, name: string) {
+    if (isNpc(c)) {
+      if (!(name in c.npc.skills)) return 0;
+      // Minion groups: a group skill's rank is one less than the number of minions (max 5).
+      return c.npc.type === "Minion" ? Math.max(0, Math.min(SKILL_CAP, c.npc.groupSize - 1)) : c.npc.skills[name];
+    }
+    const e = c.skills[name]; return (e?.free ?? 0) + (e?.bought ?? 0); }
 
   skillXp(c: Character, name: string, career = this.careerSkills(c).has(name)) {
     const e = c.skills[name]; if (!e) return 0;
@@ -63,6 +69,13 @@ export class Rules {
   /** Ranks per talent note across every tree (ranked talents stack). */
   talentRanks(c: Character): Map<string, { ranks: number; label: string }> {
     const m = new Map<string, { ranks: number; label: string }>();
+    if (isNpc(c)) {
+      for (const t of c.npc.talents) {
+        const cur = m.get(t.name);
+        m.set(t.name, { ranks: (cur?.ranks ?? 0) + Math.max(1, t.ranks), label: this.ix.talent.get(t.name)?.display ?? t.name.replace(/ talent$/, "") });
+      }
+      return m;
+    }
     // Species-granted talents (only fixed ones; "A | B" choices go in the species notes).
     for (const t of this.species(c)?.freeTalents ?? []) {
       if (t.includes("|")) continue;
@@ -159,6 +172,20 @@ export class Rules {
       // Worn armour counts 3 less encumbrance than its listed value.
       enc += Math.max(0, e - (i.kind === "armour" && i.equipped ? 3 : 0)) * (i.qty || 1);
     }
+    if (isNpc(c)) {
+      const n = c.npc;
+      // Worked-out values follow the player-character formulas; adversary stat blocks often differ, so each can be set.
+      return {
+        wounds: n.wounds ?? (n.type === "Minion" ? br + 3 : (sp?.wound ?? 10) + br + 2 * r("Toughened talent")),
+        strain: n.type === "Nemesis" ? n.strain ?? (sp?.strain ?? 10) + wil + r("Grit talent") : 0,
+        soak: n.soak ?? br + armourSoak + r("Enduring talent"),
+        defMelee: n.defMelee ?? armourDef + r("Defensive talent"),
+        defRanged: n.defRanged ?? armourDef + r("Defensive talent"),
+        encumbrance: enc, encThreshold: 5 + br,
+        forceRating: r("Force Rating talent") + c.forceRatingBase,
+        obligation: 0, duty: 0,
+      };
+    }
     return {
       wounds: (sp?.wound ?? 10) + br + 2 * r("Toughened talent") + c.bonuses.wounds,
       strain: (sp?.strain ?? 10) + wil + r("Grit talent") + c.bonuses.strain,
@@ -179,7 +206,23 @@ export class Rules {
   }
   skillPool(c: Character, s: Skill) { return this.pool(this.char(c, s.char), this.skillRank(c, s.name)); }
 
+  /** NPCs: only the checks that still apply without XP. */
+  npcWarnings(c: Character & { npc: NonNullable<Character["npc"]> }): string[] {
+    const w: string[] = [];
+    const n = c.npc;
+    if (c.species && !this.species(c)) w.push(`Species "${c.species}" isn't in the vault.`);
+    for (const k of CHARS) if ((n.chars[k] ?? 0) < 1 || (n.chars[k] ?? 0) > 7) w.push(`${k} is ${n.chars[k]}; adversaries run 1–7.`);
+    if (n.type === "Minion" && n.talents.some((t) => t.name === "Adversary talent")) w.push("Minions don't usually get Adversary.");
+    for (const t of n.talents) if (!this.ix.talent.has(t.name) && / talent$/.test(t.name)) w.push(`Talent "${t.name}" isn't in the vault.`);
+    for (const i of c.inventory) {
+      const st = itemStats(i, this.ix);
+      if (st.hardPoints != null && hardPointsUsed(i, this.ix) > st.hardPoints) w.push(`${i.name}: attachments use more hard points than it has.`);
+    }
+    return w;
+  }
+
   warnings(c: Character): string[] {
+    if (isNpc(c)) return this.npcWarnings(c);
     const w: string[] = [];
     const xp = this.xpBreakdown(c);
     if (!c.species) w.push("No species chosen.");

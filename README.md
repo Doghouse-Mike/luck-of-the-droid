@@ -7,8 +7,9 @@ talent and item to its wiki note.
 
 ## Using it
 
-- **New character**: use the ribbon icon (user with a plus sign) or the *SWRPG: New character* command.
-  It creates `Characters/<name>.md` and opens the builder.
+- **New character**: the ribbon icon (user with a plus sign) opens a menu: *New player character*,
+  *New NPC (adversary)*, *New NPC from an adversary stat block…*, and *Edit* for the open character note.
+  The same are commands. Player characters go in `Characters/`, NPCs in `Characters/NPCs/`.
 - **Edit**: run *Edit current character in builder* on a character note, or right-click the note and
   choose *Edit in SWRPG character builder*.
 - **Builder tabs**:
@@ -54,6 +55,35 @@ talent and item to its wiki note.
     `SWRPG exports/` in the vault; desktop can do the same with *Save exports into the vault*.
   - **OggDude XML**, which is also what **RPG Sessions** imports. RPG Sessions has no character export
     of its own.
+
+## NPCs (adversaries)
+
+NPCs use the adversary rules instead of XP: characteristics, skill ranks and talents are set directly.
+
+- **Types**: **Minion** (group skills, no ranks: a group rolls at rank group size − 1, and wounds are per
+  minion), **Rival** (no strain threshold) and **Nemesis** (strain threshold, like a player character).
+- **Builder tabs**: **Profile** (type, group size, species, characteristics, stat block), **Skills**,
+  **Talents & abilities**, **Gear** (the same item cards as player characters) and **Tactics & notes**.
+- **Stat block**: soak, wounds, strain and defences are worked out from characteristics, armour and talents
+  unless you type a number. Published adversaries often differ from the formulas, so copied ones keep
+  their printed numbers.
+- **The note** is a stat block in the vault's adversary format (Skills / Talents / Abilities / Equipment
+  lines, with dice pools), and its frontmatter uses the vault's adversary property names (`adversary_type`,
+  `brawn`…, `soak`, `wound_threshold`, `skills`, `talents`…). A base view filtered on `swrpg-npc` lists them
+  like the Bestiary.
+- **Starting points**:
+  - **New NPC from an adversary stat block**: copies any note in `Adversaries & Creatures` (setting:
+    *Adversary notes folder*) with an `adversary_type`, including the stat block's talent and ability wording
+    and weapon stats. Items that match vault items link to them; the rest become custom items.
+  - **Star Wars Adversaries** ([swa.stoogoff.com](https://swa.stoogoff.com)): import its data file
+    (`adversaries.json`, about 1,350 adversaries) with *Import character or NPCs*. A file with more than 12
+    entries is saved as a template library note (`SWRPG datasets/Star Wars Adversaries.md`) and offered by
+    the same picker; a smaller one becomes NPC notes directly.
+  - **Make an NPC copy of this character**: a nemesis with a player character's numbers.
+- **Export**: *Export Star Wars Adversaries JSON* (one NPC) or *Export all NPCs* writes the format the site's
+  Import accepts. OggDude's format is for player characters only.
+- **Examples**: `tools/make-npcs.ts` builds 14 (common enemies, Vader, Boba Fett, Lando and an original
+  shopkeeper).
 
 ### Settings
 

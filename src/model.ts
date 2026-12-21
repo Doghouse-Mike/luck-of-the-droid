@@ -41,9 +41,33 @@ export interface Item {
   tweaks?: ItemTweak[];
 }
 
+export type AdversaryType = "Minion" | "Rival" | "Nemesis";
+export const ADVERSARY_TYPES: AdversaryType[] = ["Minion", "Rival", "Nemesis"];
+/** A talent an NPC has: a talent note name (or free text for one not in the vault), with ranks. */
+export interface NpcTalent { name: string; ranks: number; /** Link target when `name` is free text, e.g. "Parry talent#Improved". */ link?: string; /** Short stat-block wording; empty = the talent note's first sentence. */ text?: string; }
+export interface NpcAbility { name: string; text: string; }
+/** Adversary data: no XP, everything set directly. Stats left null are worked out. */
+export interface NpcData {
+  type: AdversaryType;
+  chars: Record<CharKey, number>;
+  /** Skill note name -> rank. Minions: listed skills are group skills (rank = group size - 1). */
+  skills: Record<string, number>;
+  talents: NpcTalent[];
+  abilities: NpcAbility[];
+  soak: number | null; wounds: number | null; strain: number | null; defMelee: number | null; defRanged: number | null;
+  /** Minions: how many in a group, for the group skill rank and pooled wounds on the sheet. */
+  groupSize: number;
+  /** Adversary note this one was copied from. */
+  template: string;
+  tactics: string;
+}
+
 export interface Character {
   format: "swrpg-chargen";
   version: 1;
+  /** "npc" = an adversary built from `npc`; the XP fields are then unused. Absent = player character. */
+  kind?: "pc" | "npc";
+  npc?: NpcData;
   name: string;
   player: string;
   game: Game;
@@ -95,6 +119,22 @@ export function newCharacter(name = "New Character"): Character {
   };
 }
 
+export function newNpcData(): NpcData {
+  return {
+    type: "Rival", chars: { brawn: 2, agility: 2, intellect: 2, cunning: 2, willpower: 2, presence: 2 },
+    skills: {}, talents: [], abilities: [], soak: null, wounds: null, strain: null, defMelee: null, defRanged: null,
+    groupSize: 3, template: "", tactics: "",
+  };
+}
+export function newNpc(name = "New NPC", type: AdversaryType = "Rival"): Character {
+  const c = newCharacter(name);
+  c.kind = "npc";
+  c.credits = 0;
+  c.npc = { ...newNpcData(), type };
+  return c;
+}
+export const isNpc = (c: Character): c is Character & { npc: NpcData } => c.kind === "npc" && !!c.npc;
+
 /** Fill in anything missing from an older/partial file so the rest of the code can trust the shape. */
 export function normalise(raw: unknown): Character {
   const base = newCharacter();
@@ -114,8 +154,10 @@ export function normalise(raw: unknown): Character {
     if (legacyCustom) item.custom = true;
     return item;
   });
+  const npc = r.kind === "npc" ? { ...newNpcData(), ...(r.npc ?? {}), chars: { ...newNpcData().chars, ...(r.npc?.chars ?? {}) } } : undefined;
   return {
     ...base, ...r,
+    ...(npc ? { npc } : {}),
     inventory,
     bonuses: { ...base.bonuses, ...(r.bonuses ?? {}) },
     description: { ...base.description, ...(r.description ?? {}) },

@@ -24,8 +24,8 @@ talent and item to its wiki note.
   - Anything you write below the divider, and any frontmatter properties you add, is kept.
   - The data is a `swrpg-data` JSON block at the bottom, collapsed to one line in Obsidian.
   - Notes in the older `<!-- -->` / `%%` format are migrated on the next save.
-- **Portrait**: the first field on Basics (and on an NPC's Profile). Choose a vault image, upload one (saved
-  where Obsidian puts attachments) or paste a URL. It's drawn at the top of the sheet on every save, and
+- **Portrait**: the first field on Basics (and on an NPC's Profile). Choose a vault image, pick one from the file system (copied
+  in where Obsidian puts attachments) or paste a URL. It's drawn at the top of the sheet on every save, and
   written as the note's `portrait` property. Setting that property by hand in Obsidian works too: the sheet
   is redrawn to match.
 - **Hand edits to the sheet**: the builder fingerprints the sheet it writes. If the sheet was changed since,
@@ -54,6 +54,9 @@ talent and item to its wiki note.
 - **Outside changes**: if a character note changes while its builder tab is open (hand edit, Sync), the
   builder reloads it. Closing a tab never rewrites the note unless you changed something there.
 - **Import / export**:
+  - **PDF** (desktop): *Export PDF* in the builder, or the *Export character sheet to PDF* command, opens the
+    sheet and starts Obsidian's own Export to PDF. The builder's bars and data block are left out of the
+    printout.
   - The builder's own JSON.
   - **Where exports go**: desktop downloads them. Mobile has no downloads, so exports are saved to
     `SWRPG exports/` in the vault; desktop can do the same with *Save exports into the vault*.

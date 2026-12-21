@@ -106,3 +106,9 @@
 /* Portrait field in the builder. */
 .swrpg .swrpg-portrait-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .swrpg .swrpg-portrait { max-width: 160px; max-height: 200px; border-radius: var(--radius-m); object-fit: cover; }
+
+/* PDF export / print: leave out the builder's bars and data block. */
+@media print {
+  .swrpg-editbar, .swrpg-endbar, .swrpg-databar { display: none !important; }
+  .block-language-swrpg-edit, .block-language-swrpg-end, .block-language-swrpg-data { display: none !important; }
+}

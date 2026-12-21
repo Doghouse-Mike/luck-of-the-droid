@@ -90,6 +90,16 @@ export default class SwrpgPlugin extends Plugin {
         return true;
       },
     });
+    this.addCommand({
+      id: "export-pdf", name: "Export character sheet to PDF",
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(CharacterView);
+        const file = view?.file ?? this.app.workspace.getActiveFile();
+        if (!Platform.isDesktopApp || !file || file.extension !== "md") return false;
+        if (!checking) void (async () => { if (isCharacterNote(await this.app.vault.cachedRead(file))) await this.exportPdf(file); else new Notice("That note isn't a builder character."); })();
+        return true;
+      },
+    });
     this.addCommand({ id: "export-npcs-swa", name: "Export all NPCs (Star Wars Adversaries JSON)", callback: () => void this.exportAllSwa() });
     this.addCommand({
       id: "edit-character", name: "Edit current character in builder",
@@ -378,6 +388,16 @@ export default class SwrpgPlugin extends Plugin {
     }
     if (last) await this.openView(last);
     new Notice(`Imported ${list.length} NPC${list.length > 1 ? "s" : ""} into ${this.opts.npcFolder}.${notes.length ? `\n\nNot matched:\n• ${notes.join("\n• ")}` : ""}`, notes.length ? 12000 : 5000);
+  }
+
+  /** Open the sheet and hand it to Obsidian's own Export to PDF (desktop only). */
+  async exportPdf(file: TFile) {
+    if (!Platform.isDesktopApp) { new Notice("PDF export needs Obsidian on desktop."); return; }
+    const leaf = this.app.workspace.getLeavesOfType("markdown").find((l) => (l.view as { file?: TFile }).file?.path === file.path) ?? this.app.workspace.getLeaf("tab");
+    await leaf.openFile(file, { active: true });
+    this.app.workspace.setActiveLeaf(leaf, { focus: true });
+    const commands = (this.app as unknown as { commands: { executeCommandById(id: string): boolean } }).commands;
+    if (!commands.executeCommandById("workspace:export-pdf")) new Notice("Couldn't start Obsidian's Export to PDF. Open the sheet and use the ⋯ menu → Export to PDF.");
   }
 
   async exportSwa(file: TFile) {

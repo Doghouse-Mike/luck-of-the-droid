@@ -1,4 +1,4 @@
-import { FuzzySuggestModal, ItemView, Keymap, MarkdownRenderer, Modal, Notice, Setting, TFile, ViewStateResult, WorkspaceLeaf, debounce } from "obsidian";
+import { FuzzySuggestModal, ItemView, Platform, Keymap, MarkdownRenderer, Modal, Notice, Setting, TFile, ViewStateResult, WorkspaceLeaf, debounce } from "obsidian";
 import { destructive } from "./ui";
 import { CHARS, CHAR_ABBR, CharKey, Skill, Spec } from "./compendium";
 import { ADVERSARY_TYPES, Character, Item, NpcData, PowerEntry, Tracked, TweakEffect, isNpc } from "./model";
@@ -168,6 +168,7 @@ export class CharacterView extends ItemView {
     if (npc && !NPC_TABS.some(([id]) => id === this.tab)) this.tab = "profile";
     if (!npc && !TABS.some(([id]) => id === this.tab)) this.tab = "basics";
     this.button(actions, "Export JSON", () => { if (this.file) void this.plugin.exportFile(this.file); });
+    if (Platform.isDesktopApp) this.button(actions, "Export PDF", () => { if (this.file) void this.plugin.exportPdf(this.file); });
     for (const [key, label] of [["homebrew", "Homebrew"], ["respec", "reSpec"]] as const) {
       const l = actions.createEl("label", { cls: "swrpg-toggle", text: label });
       const cb = l.createEl("input", { type: "checkbox" });
@@ -391,7 +392,7 @@ export class CharacterView extends ItemView {
     const btns = row.createDiv({ cls: "swrpg-row" });
     const IMG = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
     this.button(btns, "Choose from vault…", () => this.pick(this.app.vault.getFiles().filter((x) => IMG.test(x.path)), (x) => x.path, (x) => { c.portrait = x.path; }, "Image…"));
-    this.button(btns, "Upload…", () => {
+    this.button(btns, "Pick from file system…", () => {
       const input = createEl("input", { attr: { type: "file", accept: "image/*" } });
       input.onchange = async () => {
         const file = input.files?.[0];

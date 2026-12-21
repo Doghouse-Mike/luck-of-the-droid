@@ -28,6 +28,10 @@ talent and item to its wiki note.
   in where Obsidian puts attachments) or paste a URL. It's drawn at the top of the sheet on every save, and
   written as the note's `portrait` property. Setting that property by hand in Obsidian works too: the sheet
   is redrawn to match.
+- **Upgrades** (Force & other XP tab): XP-bought packages such as droid hardware and programming (e.g. the MCAM
+  homebrew) or cybernetics. Each has an XP cost and can add characteristic bonuses, skill ranks (+1 each, no XP;
+  bought ranks go on top) and talent ranks. **Talents from outside the trees** (Talents tab) cover single talents
+  gained some other way.
 - **Hand edits to the sheet**: the builder fingerprints the sheet it writes. If the sheet was changed since,
   the next save asks you to choose one of:
   - **Keep a copy, then update**: saves the edited note as "Jim rev b" (then rev c, …).

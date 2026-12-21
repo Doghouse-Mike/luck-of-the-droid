@@ -557,8 +557,10 @@ export class CharacterView extends ItemView {
       this.changed();
     };
     this.stepper(tr.createEl("td"), e.free ?? 0, (v) => edit((x) => (x.free = v)), 0, 2);
-    this.stepper(tr.createEl("td"), e.bought ?? 0, (v) => edit((x) => (x.bought = v)), 0, Math.max(0, cap - (e.free ?? 0)));
-    tr.createEl("td", { text: String(rank || "–"), cls: "swrpg-center" });
+    const granted = r.grantedRanks(c, s.name);
+    this.stepper(tr.createEl("td"), e.bought ?? 0, (v) => edit((x) => (x.bought = v)), 0, Math.max(0, cap - (e.free ?? 0) - granted));
+    const rk = tr.createEl("td", { text: String(rank || "–"), cls: "swrpg-center" });
+    if (granted) { rk.createSpan({ cls: "swrpg-muted", text: ` (+${granted} upgrade)` }); rk.title = "Includes ranks granted by upgrades (Force & other XP tab)."; }
     tr.createEl("td", { text: rank < cap ? `${skillStepCost(rank + 1, isCareer)}` : "max", cls: "swrpg-muted swrpg-center" });
     const p = r.skillPool(c, s);
     tr.createEl("td", { text: dice(p.proficiency, p.ability) });
@@ -728,6 +730,46 @@ export class CharacterView extends ItemView {
         if (p.kind !== "other") this.button(row, "+ upgrade", () => { manual.push({ kind: p.kind, name: p.name, detail: "", cost: 5 }); this.changed(); });
         this.button(row, "✕", () => { manual.splice(manual.indexOf(p), 1); this.changed(); });
       }
+    }
+
+    // Upgrades: droid hardware/programming, cybernetics… with what they grant.
+    const up = el.createDiv({ cls: "swrpg-spec" });
+    const uh = up.createDiv({ cls: "swrpg-spec-head" });
+    uh.createEl("h3", { text: "Upgrades" });
+    this.button(uh, "Add upgrade", () => { (c.upgrades ??= []).push({ name: "", cost: 25, chars: {}, skills: [], talents: [], notes: "" }); this.changed(); });
+    up.createDiv({ cls: "swrpg-muted", text: "Droid hardware and programming (e.g. MCAM), cybernetics, anything bought with XP that grants characteristics, skill ranks or talents. Granted ranks cost no XP; bought ranks go on top." });
+    for (const u of c.upgrades ?? []) {
+      const card = up.createDiv({ cls: "swrpg-card" });
+      const row = card.createDiv({ cls: "swrpg-row" });
+      this.text(row, u.name, (v) => (u.name = v), "Upgrade name (Reinforced, Espionage programming…)").addClass("swrpg-grow");
+      row.createSpan({ cls: "swrpg-muted", text: "XP" });
+      this.num(row, u.cost, (v) => (u.cost = v), "swrpg-num tiny");
+      this.button(row, "✕", () => { c.upgrades!.splice(c.upgrades!.indexOf(u), 1); this.changed(); });
+      const chars = card.createDiv({ cls: "swrpg-row" });
+      chars.createSpan({ cls: "swrpg-muted", text: "Characteristics:" });
+      for (const k of CHARS) {
+        const box = chars.createSpan({ cls: "swrpg-upgrade-char" });
+        box.createSpan({ text: `${CHAR_ABBR[k]} ` });
+        this.stepper(box, u.chars[k] ?? 0, (v) => { if (v) u.chars[k] = v; else delete u.chars[k]; }, -2, 3);
+      }
+      const sk = card.createDiv({ cls: "swrpg-row" });
+      sk.createSpan({ cls: "swrpg-muted", text: "Skill ranks:" });
+      u.skills.forEach((name, i) => {
+        const chip = sk.createSpan({ cls: "swrpg-chip" });
+        this.link(chip, name, r.ix.findSkill(name)?.display ?? name);
+        this.button(chip, "✕", () => { u.skills.splice(i, 1); this.changed(); });
+      });
+      this.button(sk, "+ skill", () => this.pick(r.ix.c.skills, (x) => x.display, (x) => { u.skills.push(x.name); }, "Skill…"));
+      const tl = card.createDiv({ cls: "swrpg-row" });
+      tl.createSpan({ cls: "swrpg-muted", text: "Talents:" });
+      u.talents.forEach((name, i) => {
+        const chip = tl.createSpan({ cls: "swrpg-chip" });
+        const t = r.ix.talent.get(name);
+        if (t && !t.fromDataset) this.link(chip, name, t.display); else chip.createSpan({ text: name });
+        this.button(chip, "✕", () => { u.talents.splice(i, 1); this.changed(); });
+      });
+      this.button(tl, "+ talent", () => this.pick(r.ix.c.talents.filter((x) => this.plugin.opts.homebrew || !x.homebrew), (x) => x.display, (x) => { u.talents.push(x.name); }, "Talent…"));
+      this.text(card, u.notes, (v) => (u.notes = v), "What else it does (remove setback from Perception…)");
     }
   }
 
@@ -1021,7 +1063,7 @@ export class CharacterView extends ItemView {
     const t = el.createEl("table", { cls: "swrpg-xp" });
     const row = (a: string, b: number | string) => { const tr = t.createEl("tr"); tr.createEl("td", { text: a }); tr.createEl("td", { text: String(b) }); };
     row("Earned", xp.total); row("Characteristics", xp.characteristics); row("Skills", xp.skills); row("Specialisations", xp.specializations);
-    row("Talents", xp.talents); row("Force", xp.force); row("Signature", xp.signature); row("Other", xp.other); row("Unspent", xp.available);
+    row("Talents", xp.talents); row("Force", xp.force); row("Signature", xp.signature); row("Upgrades", xp.upgrades); row("Other", xp.other); row("Unspent", xp.available);
 
     const bonus = el.createDiv({ cls: "swrpg-card" });
     const bh = bonus.createDiv({ cls: "swrpg-row" });

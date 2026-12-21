@@ -129,7 +129,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     out.push("## Talents", "");
     for (const [note, r] of [...ranks].sort((a, b) => a[1].label.localeCompare(b[1].label))) {
       const t = ix.talent.get(note);
-      const from = (c.extraTalents ?? []).filter((x) => x.name === note && x.source).map((x) => x.source);
+      const from = [...(c.extraTalents ?? []).filter((x) => x.name === note && x.source).map((x) => x.source), ...(c.upgrades ?? []).filter((u) => u.talents.includes(note)).map((u) => u.name)];
       const head = `- **${t && !t.fromDataset ? L(note, r.label) : r.label}**${r.ranks > 1 || t?.ranked ? ` ${r.ranks}` : ""}${t?.activation ? ` · *${t.activation}*` : ""}${from.length ? ` · from ${from.join(", ")}` : ""}`;
       out.push(head);
       if (opt.talentText && t?.description) {
@@ -184,6 +184,21 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
     out.push("");
   }
 
+  // Upgrades (droid hardware, programming, cybernetics)
+  if (c.upgrades?.length) {
+    out.push("## Upgrades", "");
+    for (const u of c.upgrades) {
+      const bits = [
+        ...CHARS.filter((k) => u.chars[k]).map((k) => `${CHAR_NAME[k]} ${u.chars[k]! > 0 ? "+" : ""}${u.chars[k]}`),
+        ...u.skills.map((sk) => `${L(sk, ix.findSkill(sk)?.display ?? sk)} +1`),
+        ...u.talents.map((t) => (ix.talent.has(t) && !ix.talent.get(t)!.fromDataset ? L(t, ix.talent.get(t)!.display) : t)),
+        u.notes.replace(/\s*\n+\s*/g, " ").trim(),
+      ].filter(Boolean);
+      out.push(`- **${u.name || "Upgrade"}** *(${u.cost} XP)*${bits.length ? ` — ${bits.join("; ")}` : ""}`);
+    }
+    out.push("");
+  }
+
   // Story
   const story: string[] = [];
   for (const o of c.obligations) story.push(`- **Obligation (${o.type}):** ${o.value}${o.notes ? ` — ${o.notes}` : ""}`);
@@ -217,7 +232,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
   for (const a of c.xpLog) out.push(`| ${cell([a.date, a.note].filter(Boolean).join(" — ") || "Award")} | ${a.amount} |`);
   out.push(`| **Total earned** | **${xp.total}** |`, "");
   out.push(`Spent ${xp.spent}: characteristics ${xp.characteristics}, skills ${xp.skills}, specialisations ${xp.specializations}, talents ${xp.talents}${(c.extraTalents ?? []).some((t) => t.cost) ? ` (${(c.extraTalents ?? []).reduce((a, t) => a + t.cost, 0)} outside the trees)` : ""}` +
-    `${xp.force ? `, Force ${xp.force}` : ""}${xp.signature ? `, signature ${xp.signature}` : ""}${xp.other ? `, other ${xp.other}` : ""}. **Unspent: ${xp.available}.**`, "");
+    `${xp.force ? `, Force ${xp.force}` : ""}${xp.signature ? `, signature ${xp.signature}` : ""}${xp.upgrades ? `, upgrades ${xp.upgrades}` : ""}${xp.other ? `, other ${xp.other}` : ""}. **Unspent: ${xp.available}.**`, "");
 
   return out.join("\n");
 }

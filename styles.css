@@ -112,3 +112,8 @@
   .swrpg-editbar, .swrpg-endbar, .swrpg-databar { display: none !important; }
   .block-language-swrpg-edit, .block-language-swrpg-end, .block-language-swrpg-data { display: none !important; }
 }
+
+/* Upgrades editor. */
+.swrpg .swrpg-upgrade-char { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; }
+.swrpg .swrpg-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: var(--radius-s); background: var(--background-secondary); }
+.swrpg .swrpg-chip button { padding: 0 4px; height: auto; }

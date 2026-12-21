@@ -124,3 +124,15 @@ test("portrait: top of the sheet, a property, and set-by-hand wins", async () =>
   // Cleared by hand: no portrait.
   assert.equal(readCharacter(note.replace(/portrait: .*/, "portrait:"))!.portrait, undefined);
 });
+
+test("upgrades: characteristic bonuses, granted skill ranks and talents, XP", () => {
+  const c = sample();
+  c.upgrades = [{ name: "Reinforced", cost: 25, chars: { brawn: 1 }, skills: ["Resilience (Br)"], talents: ["Durable talent"], notes: "" }];
+  c.skills["Resilience (Br)"] = { bought: 1 };
+  assert.equal(rules.char(c, "brawn"), 4);
+  assert.equal(rules.skillRank(c, "Resilience (Br)"), 2);
+  assert.equal(rules.skillXp(c, "Resilience (Br)"), 15); // the bought rank is rank 2, non-career
+  assert.equal(rules.ranksOf(c, "Durable talent"), 1);
+  assert.equal(rules.xpBreakdown(c).upgrades, 25);
+  assert.match(renderSheet(c, rules, { links: true, talentText: false }), /## Upgrades\n\n- \*\*Reinforced\*\* \*\(25 XP\)\* — Brawn \+1; \[\[Resilience \(Br\)\|Resilience\]\] \+1; \[\[Durable talent\|Durable\]\]/);
+});

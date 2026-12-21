@@ -285,6 +285,7 @@ export function exportOggDude(c: Character, rules: Rules): { xml: string; notes:
   };
   powerExport("force", "ForcePowers", "CharForcePower", "ForceAbilities", "CharForceAbility", rev.forcePowers);
   powerExport("signature", "SigAbilities", "CharSigAbility", "SigAbilityNodes", "CharSigAbilityNode", rev.signatures);
+  for (const u of c.upgrades ?? []) notes.push(`Upgrade "${u.name}" (${u.cost} XP) and what it grants aren't exported — add them in OggDude/RPG Sessions.`);
   for (const t of c.extraTalents ?? []) notes.push(`${rules.ix.talent.get(t.name)?.display ?? t.name}${t.ranks > 1 ? ` ${t.ranks}` : ""} (from ${t.source || "outside the trees"}) isn't exported — add it in OggDude/RPG Sessions.`);
   for (const p of c.purchases.filter((x) => x.kind !== "other")) notes.push(`${p.name}${p.detail ? ` (${p.detail})` : ""} was priced by hand — add it in OggDude/RPG Sessions.`);
 

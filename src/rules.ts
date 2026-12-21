@@ -27,7 +27,12 @@ export class Rules {
   career(c: Character) { return this.ix.career.get(c.career); }
 
   baseChar(c: Character, k: CharKey) { return this.species(c)?.chars[k] ?? 2; }
-  char(c: Character, k: CharKey) { if (isNpc(c)) return c.npc.chars[k] ?? 1; return this.baseChar(c, k) + (c.charBuys[k] ?? 0) + (c.charBonus[k] ?? 0) + this.dedication(c, k); }
+  char(c: Character, k: CharKey) { if (isNpc(c)) return c.npc.chars[k] ?? 1; return this.baseChar(c, k) + (c.charBuys[k] ?? 0) + (c.charBonus[k] ?? 0) + this.dedication(c, k) + this.upgradeChar(c, k); }
+
+  /** Characteristic increases from upgrades (droid hardware, cybernetics…). */
+  upgradeChar(c: Character, k: CharKey) { return (c.upgrades ?? []).reduce((a, u) => a + (u.chars[k] ?? 0), 0); }
+  /** Skill ranks granted by upgrades. */
+  grantedRanks(c: Character, skill: string) { return (c.upgrades ?? []).reduce((a, u) => a + u.skills.filter((s) => s === skill).length, 0); }
 
   /** Dedication ranks whose chosen characteristic is k. */
   dedication(c: Character, k: CharKey) {
@@ -57,12 +62,13 @@ export class Rules {
       // Minion groups: a group skill's rank is one less than the number of minions (max 5).
       return c.npc.type === "Minion" ? Math.max(0, Math.min(SKILL_CAP, c.npc.groupSize - 1)) : c.npc.skills[name];
     }
-    const e = c.skills[name]; return (e?.free ?? 0) + (e?.bought ?? 0); }
+    const e = c.skills[name]; return (e?.free ?? 0) + (e?.bought ?? 0) + this.grantedRanks(c, name); }
 
   skillXp(c: Character, name: string, career = this.careerSkills(c).has(name)) {
     const e = c.skills[name]; if (!e) return 0;
     let xp = 0;
-    for (let r = (e.free ?? 0) + 1; r <= (e.free ?? 0) + (e.bought ?? 0); r++) xp += skillStepCost(r, career);
+    const start = (e.free ?? 0) + this.grantedRanks(c, name); // bought ranks sit on top of free and granted ones
+    for (let r = start + 1; r <= start + (e.bought ?? 0); r++) xp += skillStepCost(r, career);
     return xp;
   }
 
@@ -81,6 +87,10 @@ export class Rules {
       if (t.includes("|")) continue;
       const cur = m.get(t);
       m.set(t, { ranks: (cur?.ranks ?? 0) + 1, label: this.ix.talent.get(t)?.display ?? t.replace(/ talent$/, "") });
+    }
+    for (const u of c.upgrades ?? []) for (const t of u.talents) {
+      const cur = m.get(t);
+      m.set(t, { ranks: (cur?.ranks ?? 0) + 1, label: cur?.label ?? this.ix.talent.get(t)?.display ?? t.replace(/ talent$/, "") });
     }
     for (const t of c.extraTalents ?? []) {
       const cur = m.get(t.name);
@@ -153,9 +163,10 @@ export class Rules {
     const force = treeXp("force") + c.purchases.filter((p) => p.kind === "force").reduce((a, p) => a + p.cost, 0);
     const signature = treeXp("signature") + c.purchases.filter((p) => p.kind === "signature").reduce((a, p) => a + p.cost, 0);
     const other = c.purchases.filter((p) => p.kind === "other").reduce((a, p) => a + p.cost, 0);
-    const spent = characteristics + skills + specializations + talents + force + signature + other;
+    const upgrades = (c.upgrades ?? []).reduce((a, u) => a + u.cost, 0);
+    const spent = characteristics + skills + specializations + talents + force + signature + other + upgrades;
     const total = this.xpAvailableTotal(c);
-    return { characteristics, skills, specializations, talents, force, signature, other, spent, total, available: total - spent };
+    return { characteristics, skills, specializations, talents, force, signature, other, upgrades, spent, total, available: total - spent };
   }
 
   powerTree(kind: "force" | "signature", name: string) {

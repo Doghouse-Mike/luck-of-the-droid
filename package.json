@@ -1,7 +1,7 @@
 {
-  "name": "swrpg-chargen",
+  "name": "luck-of-the-droid",
   "version": "0.1.0",
-  "description": "FFG Star Wars RPG character builder for Obsidian, driven by the SWRPG wiki vault",
+  "description": "Luck of the Droid: a Star Wars RPG (Fantasy Flight) character builder for Obsidian",
   "main": "main.js",
   "type": "module",
   "scripts": {

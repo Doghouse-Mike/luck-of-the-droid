@@ -9,6 +9,6 @@ export function importAny(text: string, rules: Rules): { character: Character; n
   const t = text.trimStart();
   if (t.startsWith("<")) return importOggDude(t, rules);
   const raw = JSON.parse(t) as { format?: string };
-  if (raw.format !== "swrpg-chargen") throw new Error("Not a SWRPG Character Builder file (no \"format\": \"swrpg-chargen\").");
+  if (raw.format !== "swrpg-chargen") throw new Error("Not a Luck of the Droid file (no \"format\": \"swrpg-chargen\").");
   return { character: normalise(raw), notes: [] };
 }

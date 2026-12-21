@@ -157,7 +157,7 @@ export function npcToSwa(c: Character, rules: Rules): SwaAdversary {
     abilities: n.abilities.map((a) => (a.text ? { name: a.name, description: a.text } : a.name)),
     weapons,
     gear: gear.join(", "),
-    tags: ["source:SWRPG Character Builder", ...(c.species ? [`species:${c.species}`] : [])],
+    tags: ["source:Luck of the Droid", ...(c.species ? [`species:${c.species}`] : [])],
   };
   if (n.tactics) out.notes = n.tactics;
   return out;

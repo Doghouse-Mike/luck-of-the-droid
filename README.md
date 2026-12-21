@@ -1,9 +1,20 @@
-# SWRPG Character Builder (Obsidian plugin)
+# Luck of the Droid
 
-An OggDude-style character builder for Fantasy Flight's Star Wars RPG (Edge of the Empire, Age of
-Rebellion, Force and Destiny). It reads the rules from the SWRPG wiki vault (or the GM Vault built
-from it). It keeps each character in a Markdown note, with a generated sheet that links every skill,
-talent and item to its wiki note.
+An Obsidian plugin: an OggDude-style character builder for Fantasy Flight's Star Wars Roleplaying Game
+(Edge of the Empire, Age of Rebellion, Force and Destiny), for player characters and NPCs. It reads the rules
+from the [SWRPG wiki vault](https://github.com/Doghouse-Mike/SWRPG-Obsidian-Vault) (or the
+[GM Vault](https://github.com/Doghouse-Mike/SWRPG-GM-Vault) built from it). It keeps each character in a
+Markdown note, with a generated sheet that links every skill, talent and item to its wiki note.
+
+**Try it:** [swrpgchargen-vault](https://github.com/Doghouse-Mike/swrpgchargen-vault) is a ready-made vault
+with the plugin enabled, its data, and example characters and NPCs.
+
+**Install:** download `main.js`, `manifest.json` and `styles.css` from the
+[latest release](https://github.com/Doghouse-Mike/luck-of-the-droid/releases/latest) into
+`<vault>/.obsidian/plugins/luck-of-the-droid/`, then enable *Luck of the Droid* under Community plugins.
+(Or install it with the BRAT plugin from `Doghouse-Mike/luck-of-the-droid`.)
+
+Formerly "SWRPG Character Builder" (plugin id `swrpg-chargen`); character notes made with that work unchanged.
 
 ## Using it
 
@@ -261,6 +272,11 @@ python3 -I tools/keymap.py  <OggDude DataCustom> "<vault>" src/oggdude-keys.json
   - Items without an OggDude key are left out. The export lists everything that was left out.
 - **Not yet tested**: whether RPG Sessions accepts the builder's XML.
 
+## Licence
+
+MIT, see [LICENSE](LICENSE). Star Wars is © Lucasfilm Ltd.; game rules © Fantasy Flight Games / Edge Studio. The
+code is MIT; the game content it reads lives in the vaults, under their own licences.
+
 ## Credits
 
 - **Star Wars Adversaries** ([swa.stoogoff.com](https://swa.stoogoff.com),
@@ -285,4 +301,4 @@ npm test          # runs against ~/Documents/Star Wars RPG (FFG) Wiki (or $SWRPG
 npm run build     # main.js
 ```
 
-Install by copying `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/swrpg-chargen/`.
+Install by copying `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/luck-of-the-droid/`.

@@ -30,7 +30,9 @@ talent and item to its wiki note.
   is redrawn to match.
 - **Upgrades** (Force & other XP tab): XP-bought packages such as droid hardware and programming (e.g. the MCAM
   homebrew) or cybernetics. Each has an XP cost and can add characteristic bonuses, skill ranks (+1 each, no XP;
-  bought ranks go on top) and talent ranks. **Talents from outside the trees** (Talents tab) cover single talents
+  bought ranks go on top) and talent ranks. *Add from vault…* fills one in from notes laid out like the wiki's
+  Droid Hardware page (`### NAME`, `**Modifiers:**`, `**XP Cost:**`) in `Rules & Reference` or the characters
+  folder. At creation, a skill with granted ranks can reach rank 3 (MCAM: programming ranks stack to 3). **Talents from outside the trees** (Talents tab) cover single talents
   gained some other way.
 - **Hand edits to the sheet**: the builder fingerprints the sheet it writes. If the sheet was changed since,
   the next save asks you to choose one of:

@@ -31,6 +31,9 @@ export class Rules {
 
   /** Characteristic increases from upgrades (droid hardware, cybernetics…). */
   upgradeChar(c: Character, k: CharKey) { return (c.upgrades ?? []).reduce((a, u) => a + (u.chars[k] ?? 0), 0); }
+  /** Rank cap for one skill: 5 after creation; 2 during it, or 3 when an upgrade grants ranks in it
+   *  (Memory Cores and Motivators: programming ranks stack with career/specialisation ranks to a maximum of 3). */
+  skillCap(c: Character, skill: string) { return c.creationDone ? SKILL_CAP : this.grantedRanks(c, skill) ? CREATION_SKILL_CAP + 1 : CREATION_SKILL_CAP; }
   /** Skill ranks granted by upgrades. */
   grantedRanks(c: Character, skill: string) { return (c.upgrades ?? []).reduce((a, u) => a + u.skills.filter((s) => s === skill).length, 0); }
 
@@ -255,7 +258,8 @@ export class Rules {
     for (const [name, e] of Object.entries(c.skills)) {
       free += e.free ?? 0;
       const rank = this.skillRank(c, name);
-      if (rank > cap) w.push(`${this.ix.findSkill(name)?.display ?? name} is rank ${rank}; the cap ${c.creationDone ? "" : "at creation "}is ${cap}.`);
+      const capHere = Math.max(cap, this.skillCap(c, name));
+      if (rank > capHere) w.push(`${this.ix.findSkill(name)?.display ?? name} is rank ${rank}; the cap ${c.creationDone ? "" : "at creation "}is ${capHere}.`);
       if ((e.free ?? 0) > 2) w.push(`${this.ix.findSkill(name)?.display ?? name} has ${e.free} free ranks (more than 2 is unusual).`);
     }
     const budget = c.freeCareerRanks + c.freeSpecRanks + c.speciesFreeRanks;

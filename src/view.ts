@@ -538,7 +538,8 @@ export class CharacterView extends ItemView {
     }
   }
 
-  private skillRow(t: HTMLElement, c: Character, r: Rules, s: Skill, isCareer: boolean, cap: number) {
+  private skillRow(t: HTMLElement, c: Character, r: Rules, s: Skill, isCareer: boolean, capAll: number) {
+    const cap = Math.max(capAll, r.skillCap(c, s.name));
     const e = c.skills[s.name] ?? {};
     const edit = (f: (x: typeof e) => void) => { c.skills[s.name] = e; f(e); };
     const rank = r.skillRank(c, s.name);
@@ -736,6 +737,10 @@ export class CharacterView extends ItemView {
     const up = el.createDiv({ cls: "swrpg-spec" });
     const uh = up.createDiv({ cls: "swrpg-spec-head" });
     uh.createEl("h3", { text: "Upgrades" });
+    this.button(uh, "Add from vault…", () => void this.plugin.upgradePresets().then((list) => {
+      if (!list.length) { new Notice("No upgrade notes found (like the wiki's Droid Hardware page: ### NAME, **Modifiers:**, **XP Cost:**)."); return; }
+      this.pick(list, (p) => `${p.upgrade.name} — ${p.upgrade.cost} XP · ${p.source}`, (p) => { (c.upgrades ??= []).push(structuredClone(p.upgrade)); }, "Upgrade…");
+    }));
     this.button(uh, "Add upgrade", () => { (c.upgrades ??= []).push({ name: "", cost: 25, chars: {}, skills: [], talents: [], notes: "" }); this.changed(); });
     up.createDiv({ cls: "swrpg-muted", text: "Droid hardware and programming (e.g. MCAM), cybernetics, anything bought with XP that grants characteristics, skill ranks or talents. Granted ranks cost no XP; bought ranks go on top." });
     for (const u of c.upgrades ?? []) {

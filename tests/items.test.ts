@@ -71,3 +71,17 @@ test("talent tweaks: stats, rank budget, per-item limit", async () => {
   c.inventory[0].tweaks!.push({ source: "Jury Rigged talent", effect: "damage+1" }); // not owned
   assert.ok(rules.warnings(c).some((w) => /Jury Rigged is applied to gear, but/.test(w)));
 });
+
+test("upgrade presets parse from the Droid Hardware page", async () => {
+  const { parseUpgradeNote } = await import("../src/upgrades");
+  const { readFileSync } = await import("node:fs");
+  const { VAULT } = await import("./vaultfiles");
+  const text = readFileSync(`${VAULT}/Rules & Reference/Droid Hardware.md`, "utf8");
+  const list = parseUpgradeNote(text, ix, "Droid Hardware");
+  const by = (n: string) => list.find((p) => p.upgrade.name === n)!.upgrade;
+  assert.ok(list.length >= 15);
+  assert.deepEqual(by("Reinforced"), { name: "Reinforced", cost: 25, chars: { brawn: 1 }, skills: ["Resilience (Br)"], talents: ["Durable talent"], notes: "" });
+  assert.deepEqual(by("Adaptive Optics").chars, { cunning: 1 });
+  assert.match(by("Adaptive Optics").notes, /Remove two setback/);
+  assert.equal(by("Compact").cost, 5);
+});

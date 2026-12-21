@@ -4,6 +4,7 @@ import { buildCompendium, Compendium, DEFAULT_FOLDERS, FolderSettings, Index, So
 import { ADVERSARY_TYPES, AdversaryType, Character, isNpc, newCharacter, newNpc } from "./model";
 import { AdversaryNote, npcFrontmatter, npcFromAdversary, npcFromCharacter, renderNpcSheet } from "./npc";
 import { SwaAdversary, isSwaList, npcFromSwa, npcToSwa } from "./swa";
+import { UpgradePreset, parseUpgradeNote } from "./upgrades";
 import { Rules } from "./rules";
 import { renderSheet } from "./sheet";
 import { isCharacterNote, portraitChanged, readCharacter, sheetEdited, writeCharacter } from "./store";
@@ -398,6 +399,19 @@ export default class SwrpgPlugin extends Plugin {
     this.app.workspace.setActiveLeaf(leaf, { focus: true });
     const commands = (this.app as unknown as { commands: { executeCommandById(id: string): boolean } }).commands;
     if (!commands.executeCommandById("workspace:export-pdf")) new Notice("Couldn't start Obsidian's Export to PDF. Open the sheet and use the ⋯ menu → Export to PDF.");
+  }
+
+  /** Upgrade presets from rules notes laid out like the wiki's Droid Hardware page. */
+  async upgradePresets(): Promise<UpgradePreset[]> {
+    const ix = (await this.rules()).ix;
+    const out: UpgradePreset[] = [];
+    const folder = "Rules & Reference/";
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (!f.path.startsWith(folder) && !f.path.startsWith(normalizePath(this.opts.charactersFolder) + "/")) continue;
+      const text = await this.app.vault.cachedRead(f);
+      if (text.includes("**XP Cost:**") && text.includes("**Modifiers:**")) out.push(...parseUpgradeNote(text, ix, f.basename));
+    }
+    return out.sort((a, b) => a.upgrade.name.localeCompare(b.upgrade.name));
   }
 
   async exportSwa(file: TFile) {

@@ -50,7 +50,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
   ].join(" · ");
   out.push(...portraitMd(c));
   out.push(`> [!abstract] ${idLine}`);
-  const meta = [c.player && `**Player:** ${c.player}`, `**Setting:** ${c.game}`, `**XP:** ${xp.total} earned · ${xp.available} unspent`, `**Credits:** ${c.credits.toLocaleString("en-GB")}`].filter(Boolean);
+  const meta = [c.player && `**Player:** ${c.player}`, `**Setting:** ${c.game}`, c.mcam && "**Homebrew:** Memory Cores and Motivators", `**XP:** ${xp.total} earned · ${xp.available} unspent`, `**Credits:** ${c.credits.toLocaleString("en-GB")}`].filter(Boolean);
   out.push(`> ${meta.join(" · ")}`, "");
 
   // Characteristics

@@ -85,3 +85,19 @@ test("upgrade presets parse from the Droid Hardware page", async () => {
   assert.match(by("Adaptive Optics").notes, /Remove two setback/);
   assert.equal(by("Compact").cost, 5);
 });
+
+test("Memory Cores and Motivators note: all 33 options parse", async () => {
+  const { parseUpgradeNote } = await import("../src/upgrades");
+  const { readFileSync, existsSync } = await import("node:fs");
+  const path = `${process.env.HOME}/Work/swrpgchargen-test-vault/Homebrew/Memory Cores and Motivators.md`;
+  if (!existsSync(path)) return;
+  const list = parseUpgradeNote(readFileSync(path, "utf8"), ix, "MCAM").map((p) => p.upgrade);
+  const by = (n: string) => list.find((u) => u.name === n)!;
+  assert.equal(list.length, 33);
+  assert.deepEqual(by("Espionage"), { name: "Espionage", cost: 25, chars: { cunning: 1 }, skills: ["Deception (Cun)", "Cool (Pr)"], talents: ["Indistinguishable talent"], notes: "" });
+  assert.deepEqual(by("Navigation").skills, ["Astrogation (Int)", "Piloting - Planetary (Ag)", "Piloting - Space (Ag)"]);
+  assert.deepEqual(by("Administration").talents, ["Nobody's Fool talent"]);
+  assert.equal(by("Limited Mobility").cost, -5);
+  assert.match(by("Combat").notes, /3 combat skills of your choice/);
+  assert.equal(by("Jets").chars.agility, 1);
+});

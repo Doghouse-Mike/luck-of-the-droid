@@ -136,3 +136,12 @@ test("upgrades: characteristic bonuses, granted skill ranks and talents, XP", ()
   assert.equal(rules.xpBreakdown(c).upgrades, 25);
   assert.match(renderSheet(c, rules, { links: true, talentText: false }), /## Upgrades\n\n- \*\*Reinforced\*\* \*\(25 XP\)\* — Brawn \+1; \[\[Resilience \(Br\)\|Resilience\]\] \+1; \[\[Durable talent\|Durable\]\]/);
 });
+
+test("MCAM: programming ranks may reach 3 at creation, only with the option on", () => {
+  const c = sample();
+  c.upgrades = [{ name: "Espionage", cost: 25, chars: { cunning: 1 }, skills: ["Deception (Cun)"], talents: [], notes: "" }];
+  c.skills["Deception (Cun)"] = { bought: 2 };
+  assert.ok(rules.warnings(c).some((w) => /Deception is rank 3/.test(w)));
+  c.mcam = true;
+  assert.ok(!rules.warnings(c).some((w) => /Deception is rank 3/.test(w)));
+});

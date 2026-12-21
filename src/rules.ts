@@ -33,7 +33,7 @@ export class Rules {
   upgradeChar(c: Character, k: CharKey) { return (c.upgrades ?? []).reduce((a, u) => a + (u.chars[k] ?? 0), 0); }
   /** Rank cap for one skill: 5 after creation; 2 during it, or 3 when an upgrade grants ranks in it
    *  (Memory Cores and Motivators: programming ranks stack with career/specialisation ranks to a maximum of 3). */
-  skillCap(c: Character, skill: string) { return c.creationDone ? SKILL_CAP : this.grantedRanks(c, skill) ? CREATION_SKILL_CAP + 1 : CREATION_SKILL_CAP; }
+  skillCap(c: Character, skill: string) { return c.creationDone ? SKILL_CAP : c.mcam && this.grantedRanks(c, skill) ? CREATION_SKILL_CAP + 1 : CREATION_SKILL_CAP; }
   /** Skill ranks granted by upgrades. */
   grantedRanks(c: Character, skill: string) { return (c.upgrades ?? []).reduce((a, u) => a + u.skills.filter((s) => s === skill).length, 0); }
 

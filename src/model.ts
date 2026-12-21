@@ -105,6 +105,8 @@ export interface Character {
   extraTalents?: ExtraTalent[];
   /** Upgrades: droid hardware/programming, cybernetics… with their characteristic, skill and talent grants. */
   upgrades?: Upgrade[];
+  /** Droids: use the Memory Cores and Motivators homebrew (upgrade presets, rank-3 programming rule). */
+  mcam?: boolean;
   /** Hand-priced XP spends: Force powers/signatures without tree data, and anything else. */
   purchases: Purchase[];
   /** null = the species' starting XP. */

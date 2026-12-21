@@ -30,9 +30,12 @@ talent and item to its wiki note.
   is redrawn to match.
 - **Upgrades** (Force & other XP tab): XP-bought packages such as droid hardware and programming (e.g. the MCAM
   homebrew) or cybernetics. Each has an XP cost and can add characteristic bonuses, skill ranks (+1 each, no XP;
-  bought ranks go on top) and talent ranks. *Add from vault…* fills one in from notes laid out like the wiki's
-  Droid Hardware page (`### NAME`, `**Modifiers:**`, `**XP Cost:**`) in `Rules & Reference` or the characters
-  folder. At creation, a skill with granted ranks can reach rank 3 (MCAM: programming ranks stack to 3). **Talents from outside the trees** (Talents tab) cover single talents
+  bought ranks go on top) and talent ranks.
+  - **Memory Cores and Motivators** (droids): a droid's Basics tab has *Include content from Memory Cores and
+    Motivators*, with a reminder to get the GM's approval. With it on, *Add from Memory Cores and Motivators…*
+    fills in any of the book's 33 locomotion, hardware and programming options from the note of that name (the
+    test vault has it in `Homebrew/`; the wiki's Droid Hardware page is the fallback), and a skill with
+    programming ranks may reach rank 3 at creation. **Talents from outside the trees** (Talents tab) cover single talents
   gained some other way.
 - **Hand edits to the sheet**: the builder fingerprints the sheet it writes. If the sheet was changed since,
   the next save asks you to choose one of:
@@ -265,6 +268,7 @@ python3 -I tools/keymap.py  <OggDude DataCustom> "<vault>" src/oggdude-keys.json
   and export use its JSON format, and the example NPCs marked "based on Star Wars Adversaries" were copied from
   its database. The plugin doesn't ship that database: you import it yourself. The project has no licence, so
   its data stays its authors'.
+- **Memory Cores and Motivators** by Matope ([SWRPG Community forum](https://forum.swrpgcommunity.com/t/memory-cores-and-motivators-a-book-for-droids/34)): the droid options in `Homebrew/Memory Cores and Motivators.md` in the test vault, used by the builder's droid option.
 - **OggDude's Character Generator** and the community dataset by
   [Septaris](https://github.com/Septaris/OggDudes-Custom-Dataset-SW): talent tree connections, Force power and
   signature ability trees, and the character file format.

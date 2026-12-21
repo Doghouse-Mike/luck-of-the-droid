@@ -28,13 +28,15 @@ export function parseUpgradeNote(text: string, ix: Index, source: string): Upgra
     for (const m of mods.matchAll(/\b(?:\d+\s+)?ranks?\s+(?:each\s+)?in\s+([^.]*)\.?/gi)) {
       const names = [...m[1].matchAll(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g)].map((x) => x[1]);
       const plain = names.length ? names : m[1].split(/,\s*(?:and\s+)?|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
+      let all = true;
       for (const n of plain) {
         const sk = ix.findSkill(n);
         if (sk) { u.skills.push(sk.name); continue; }
         const t = ix.talent.has(n) ? n : findTalent(ix, n.replace(/ talent$/i, ""));
-        if (t) u.talents.push(t);
+        if (t) u.talents.push(t); else all = false;
       }
-      rest = rest.replace(m[0], "");
+      // Keep the wording when something is left to choose ("3 Knowledge skills of your choice").
+      if (all) rest = rest.replace(m[0], "");
     }
     u.notes = rest.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\s*\.\s*\./g, ".").replace(/^[\s.;,]+|[\s;,]+$/g, "").trim();
     out.push({ source, upgrade: u });

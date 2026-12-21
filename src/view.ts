@@ -448,6 +448,17 @@ export class CharacterView extends ItemView {
       if (notes.length) this.md(sf, notes.map((x) => `- **Builder:** ${x}`).join("\n"));
     }
 
+    // Droids: Memory Cores and Motivators homebrew.
+    if (/droid/i.test(c.species)) {
+      const mf = el.createDiv({ cls: "swrpg-card" });
+      const l = mf.createEl("label", { cls: "swrpg-toggle" });
+      const cb = l.createEl("input", { type: "checkbox" });
+      cb.checked = !!c.mcam;
+      l.createSpan({ text: " Include content from Memory Cores and Motivators" });
+      cb.onchange = () => { c.mcam = cb.checked || undefined; this.changed(); };
+      mf.createDiv({ cls: "swrpg-muted", text: "A community droid supplement by Matope: locomotion, hardware and programming options bought with starting XP, added under Upgrades (Force & other XP tab). It's homebrew — get your GM's approval before relying on it." });
+    }
+
     // Career + starting spec
     const cf = this.field(el, "Career");
     const cs = cf.createEl("select");
@@ -737,12 +748,13 @@ export class CharacterView extends ItemView {
     const up = el.createDiv({ cls: "swrpg-spec" });
     const uh = up.createDiv({ cls: "swrpg-spec-head" });
     uh.createEl("h3", { text: "Upgrades" });
-    this.button(uh, "Add from vault…", () => void this.plugin.upgradePresets().then((list) => {
-      if (!list.length) { new Notice("No upgrade notes found (like the wiki's Droid Hardware page: ### NAME, **Modifiers:**, **XP Cost:**)."); return; }
-      this.pick(list, (p) => `${p.upgrade.name} — ${p.upgrade.cost} XP · ${p.source}`, (p) => { (c.upgrades ??= []).push(structuredClone(p.upgrade)); }, "Upgrade…");
-    }));
+    if (c.mcam) this.button(uh, "Add from Memory Cores and Motivators…", () => void this.plugin.upgradePresets().then((list) => {
+      if (!list.length) { new Notice("No “Memory Cores and Motivators” (or “Droid Hardware”) note found in the vault."); return; }
+      this.pick(list, (p) => `${p.upgrade.name} — ${p.upgrade.cost} XP${Object.keys(p.upgrade.chars).length ? ` · ${Object.entries(p.upgrade.chars).map(([k, v]) => `${CHAR_ABBR[k as CharKey]} +${v}`).join(", ")}` : ""}`, (p) => { (c.upgrades ??= []).push(structuredClone(p.upgrade)); }, "Memory Cores and Motivators option…");
+    }), "mod-cta");
     this.button(uh, "Add upgrade", () => { (c.upgrades ??= []).push({ name: "", cost: 25, chars: {}, skills: [], talents: [], notes: "" }); this.changed(); });
-    up.createDiv({ cls: "swrpg-muted", text: "Droid hardware and programming (e.g. MCAM), cybernetics, anything bought with XP that grants characteristics, skill ranks or talents. Granted ranks cost no XP; bought ranks go on top." });
+    up.createDiv({ cls: "swrpg-muted", text: "Droid hardware and programming, cybernetics, anything bought with XP that grants characteristics, skill ranks or talents. Granted ranks cost no XP; bought ranks go on top." });
+    if (c.mcam) up.createDiv({ cls: "swrpg-warnings", text: "Memory Cores and Motivators is homebrew — get your GM's approval. Its options are part of species selection: buy them with starting XP, at creation." });
     for (const u of c.upgrades ?? []) {
       const card = up.createDiv({ cls: "swrpg-card" });
       const row = card.createDiv({ cls: "swrpg-row" });

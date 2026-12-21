@@ -401,17 +401,13 @@ export default class SwrpgPlugin extends Plugin {
     if (!commands.executeCommandById("workspace:export-pdf")) new Notice("Couldn't start Obsidian's Export to PDF. Open the sheet and use the ⋯ menu → Export to PDF.");
   }
 
-  /** Upgrade presets from rules notes laid out like the wiki's Droid Hardware page. */
+  /** Memory Cores and Motivators options: from a note of that name (the whole book), else the wiki's Droid Hardware page. */
   async upgradePresets(): Promise<UpgradePreset[]> {
     const ix = (await this.rules()).ix;
-    const out: UpgradePreset[] = [];
-    const folder = "Rules & Reference/";
-    for (const f of this.app.vault.getMarkdownFiles()) {
-      if (!f.path.startsWith(folder) && !f.path.startsWith(normalizePath(this.opts.charactersFolder) + "/")) continue;
-      const text = await this.app.vault.cachedRead(f);
-      if (text.includes("**XP Cost:**") && text.includes("**Modifiers:**")) out.push(...parseUpgradeNote(text, ix, f.basename));
-    }
-    return out.sort((a, b) => a.upgrade.name.localeCompare(b.upgrade.name));
+    const files = this.app.vault.getMarkdownFiles();
+    const f = files.find((x) => x.basename === "Memory Cores and Motivators") ?? files.find((x) => x.basename === "Droid Hardware");
+    if (!f) return [];
+    return parseUpgradeNote(await this.app.vault.cachedRead(f), ix, f.basename);
   }
 
   async exportSwa(file: TFile) {

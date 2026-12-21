@@ -37,6 +37,8 @@ export interface Spec extends FromDataset {
   links?: { down: boolean[][]; right: boolean[][] };
   homebrew: boolean;
   respec: boolean;
+  /** Buying it grants Force rating 1 (Force-sensitive universal specialisations). */
+  grantsForce?: boolean;
 }
 export interface Talent extends FromDataset { name: string; display: string; activation: string; ranked: boolean; force: boolean; description: string; homebrew: boolean; }
 export interface ForcePower extends FromDataset { name: string; upgrades: string[]; homebrew: boolean; respec?: boolean; tree?: AbilityTree; }
@@ -54,6 +56,8 @@ export interface Gear { name: string; encumbrance: number | null; price: number 
 export interface ModOption { count: number; text: string; }
 export interface Attachment {
   name: string; hardPoints: number | null; price: number | null; rarity: number | null; restricted: boolean; homebrew: boolean;
+  /** What it fits, from the wiki's categories ("" = unknown, offered everywhere). */
+  fits: "weapon" | "armour" | "vehicle" | "";
   /** "Base Modifiers" text (wikilinks kept). */
   base: string;
   /** "Modification Options": how many times each can be installed, and what it does. */
@@ -247,6 +251,7 @@ export function buildCompendium(files: SourceFile[], folders: FolderSettings = D
       bonusSkills: links(bonus).map((l) => l.target), tree,
       links: ok ? { down: down.map(bits), right: right.map(bits) } : undefined,
       homebrew: bool(n.fm.homebrew), respec: /\(reSpec\)$/.test(n.name),
+      grantsForce: /gains? (?:a )?Force rating (?:of )?1/i.test(n.body),
     }];
   });
 
@@ -290,6 +295,7 @@ export function buildCompendium(files: SourceFile[], folders: FolderSettings = D
   const attachments: Attachment[] = pick(folders.attachments).map((n) => ({
     name: n.name, hardPoints: num(n.fm.hard_points_required), price: num(n.fm.price), rarity: num(n.fm.rarity),
     restricted: bool(n.fm.restricted), homebrew: bool(n.fm.homebrew),
+    fits: ((cats: string[]) => cats.includes("Weapon Mod") ? "weapon" : cats.includes("Armor Mod") ? "armour" : cats.includes("Transportation Mod") ? "vehicle" : "")(categoryNames(n.fm)) as Attachment["fits"],
     base: (/^\*\*Base Modifiers:\*\*\s*(.*?)\\?$/m.exec(n.body)?.[1] ?? "").replace(/\[\^[^\]]+\]/g, "").trim(),
     options: parseModOptions((/^\*\*Modification Options:\*\*\s*(.*?)\\?$/m.exec(n.body)?.[1] ?? "").replace(/\[\^[^\]]+\]/g, "")),
   }));

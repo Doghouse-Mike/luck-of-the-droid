@@ -2,7 +2,7 @@
 // Numbers here are the core rulebooks' character creation & advancement rules.
 import { CHARS, CharKey, Index, Skill, Spec } from "./compendium";
 import type { Character } from "./model";
-import { itemStats } from "./items";
+import { hardPointsUsed, itemStats } from "./items";
 import { connected, treeCost } from "./powers";
 
 export const CREATION_SKILL_CAP = 2;
@@ -153,7 +153,8 @@ export class Rules {
     const armourSoak = worn.reduce((a, x) => a + x.soak, 0);
     const armourDef = worn.reduce((m, x) => Math.max(m, x.defense), 0);
     let enc = 0;
-    for (const i of c.inventory) {
+    // Only carried items count (unticked = stowed, e.g. on the ship).
+    for (const i of c.inventory.filter((x) => x.equipped)) {
       const e = itemStats(i, this.ix).encumbrance ?? 0;
       // Worn armour counts 3 less encumbrance than its listed value.
       enc += Math.max(0, e - (i.kind === "armour" && i.equipped ? 3 : 0)) * (i.qty || 1);
@@ -166,7 +167,7 @@ export class Rules {
       defRanged: armourDef + r("Defensive talent") + c.bonuses.defRanged,
       encumbrance: enc,
       encThreshold: 5 + br,
-      forceRating: c.forceRatingBase + r("Force Rating talent"),
+      forceRating: Math.max(c.forceRatingBase, c.specs.some((e) => this.ix.spec.get(e.name)?.grantsForce) ? 1 : 0) + r("Force Rating talent"),
       obligation: c.obligations.reduce((a, o) => a + o.value, 0),
       duty: c.duties.reduce((a, o) => a + o.value, 0),
     };
@@ -200,6 +201,9 @@ export class Rules {
       if ((e.free ?? 0) > 2) w.push(`${this.ix.findSkill(name)?.display ?? name} has ${e.free} free ranks (more than 2 is unusual).`);
     }
     const budget = c.freeCareerRanks + c.freeSpecRanks + c.speciesFreeRanks;
+    const careerSet = this.careerSkills(c);
+    const offCareer = Object.entries(c.skills).filter(([n, e]) => (e.free ?? 0) && !careerSet.has(n)).reduce((a, [, e]) => a + (e.free ?? 0), 0);
+    if (offCareer > c.speciesFreeRanks) w.push(`${offCareer} free rank${offCareer > 1 ? "s are" : " is"} in non-career skills, but only species ranks (${c.speciesFreeRanks}) can go there.`);
     if (free > budget) w.push(`${free} free skill ranks assigned, budget is ${budget} (career ${c.freeCareerRanks} + specialisation ${c.freeSpecRanks} + species ${c.speciesFreeRanks}).`);
     for (const e of c.specs) {
       const sp = this.ix.spec.get(e.name);
@@ -210,6 +214,10 @@ export class Rules {
         if (cell?.talent === "Dedication talent" && !e.choices?.[i]) w.push(`${sp.name}: choose a characteristic for Dedication.`);
         if (this.ix.talent.get(cell?.talent ?? "")?.force && this.derived(c).forceRating < 1) w.push(`${sp.name}: "${cell?.label}" is a Force talent, but the character's Force rating is 0.`);
       }
+    }
+    for (const i of c.inventory) {
+      const used = hardPointsUsed(i, this.ix), cap = itemStats(i, this.ix).hardPoints ?? 0;
+      if (used > cap) w.push(`${i.name}: attachments use ${used} hard points, it has ${cap}.`);
     }
     const fr = this.derived(c).forceRating;
     for (const p of c.powers) {

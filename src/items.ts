@@ -38,10 +38,11 @@ export function applyEffect(st: ItemStats, raw: string, times = 1): boolean {
       if (st.crit != null) st.crit = Math.max(1, st.crit - Number(m[1]) * times); hit = true;
     }
     else if ((m = /^(?:Critical|Crit)(?: Rating)?\s*\+(\d+)/i.exec(c))) { if (st.crit != null) st.crit += Number(m[1]) * times; hit = true; }
-    else if ((m = /^Item Quality \(([A-Za-z' -]+?)\s*\+?(\d+)?\)/i.exec(c))) { for (let k = 0; k < times; k++) addQuality(st.qualities, m[1].trim(), m[2] ? Number(m[2]) : null); hit = true; }
+    else if ((m = /^(?:Item|Weapon|Armou?r) Quality \(([A-Za-z' -]+?)\s*\+?(\d+)?\)/i.exec(c))) { for (let k = 0; k < times; k++) addQuality(st.qualities, m[1].trim(), m[2] ? Number(m[2]) : null); hit = true; }
+    else if ((m = /^(?:Hard Points?|HP)\s*([+-]\d+)/i.exec(c))) { st.hardPoints = (st.hardPoints ?? 0) + Number(m[1]) * times; hit = true; }
     else if ((m = /^(?:Encumbrance|ENC)\s*([+-]\d+)/i.exec(c))) { st.encumbrance = (st.encumbrance ?? 0) + Number(m[1]) * times; hit = true; }
-    else if ((m = /^Soak\s*\+(\d+)/i.exec(c)) || (m = /increases? (?:the armou?r'?s? )?soak(?: value)? by (\d+)/i.exec(c))) { st.soak += Number(m[1]) * times; hit = true; }
-    else if ((m = /^(?:Ranged |Melee )?Defen[cs]e\s*\+(\d+)/i.exec(c)) || (m = /increases? (?:the armou?r'?s? )?(?:ranged |melee )?defen[cs]e by (\d+)/i.exec(c))) { st.defense += Number(m[1]) * times; hit = true; }
+    else if ((m = /^Soak\s*\+(\d+)/i.exec(c)) || (m = /increases? (?:the armou?r'?s? )?soak(?: value)? by \+?(\d+)/i.exec(c))) { st.soak += Number(m[1]) * times; hit = true; }
+    else if ((m = /^(?:Ranged |Melee )?Defen[cs]e\s*\+(\d+)/i.exec(c)) || (m = /increases? (?:the armou?r'?s? )?(?:ranged |melee )?defen[cs]e by \+?(\d+)/i.exec(c))) { st.defense += Number(m[1]) * times; hit = true; }
     else if ((m = /^(Accurate|Pierce|Vicious|Breach|Disorient|Stun|Ensnare|Knockdown|Defensive|Deflection|Blast|Burn|Concussive|Sunder|Superior|Cortosis|Inaccurate|Cumbersome|Unwieldy)\s*([+-]?\d+)?$/i.exec(c))) {
       for (let k = 0; k < times; k++) addQuality(st.qualities, m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), m[2] ? Number(m[2]) : null); hit = true;
     }

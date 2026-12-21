@@ -22,10 +22,12 @@ test("effects", () => {
   assert.ok(applyEffect(s, "Item Quality (Pierce +1)", 2));
   assert.ok(applyEffect(s, "Grants the weapon the [[Item Qualities#Superior (Passive)|Superior]] quality."));
   assert.ok(applyEffect(s, "Decrease the weapon's critical rating by 1"));
+  assert.ok(applyEffect(s, "Weapon Quality ([[Item Qualities#Accurate (Passive)|Accurate]] +1)"));
+  assert.ok(applyEffect(s, "Increase soak by +1"));
   assert.equal(applyEffect(s, "Add a boost die to all ranged attacks made by the wearer at long or extreme range."), false);
   assert.equal(applyEffect(s, "Damage +2 versus droids"), false);
   assert.equal(s.damage, 7); assert.equal(s.crit, 2);
-  assert.deepEqual(s.qualities, ["Accurate 2", "Pierce 2", "Superior"]);
+  assert.deepEqual(s.qualities, ["Accurate 3", "Pierce 2", "Superior"]); assert.equal(s.soak, 2);
 });
 
 test("attachments parse across the vault", () => {

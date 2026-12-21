@@ -549,7 +549,7 @@ export class CharacterView extends ItemView {
       this.openStats.add(c.inventory.length - 1);
       this.changed();
     };
-    if (pay) el.createDiv({ cls: "swrpg-muted", text: "Adding an item or attachment deducts its price (turn off in settings). Removing doesn't refund." });
+    el.createDiv({ cls: "swrpg-muted", text: `${pay ? "Adding an item or attachment deducts its price (turn off in settings); removing doesn't refund. " : ""}Untick “carried” for things stowed on the ship — they don't count towards encumbrance.` });
 
     for (const kind of ["weapon", "armour", "gear"] as const) {
       const list = c.inventory.filter((i) => i.kind === kind);
@@ -573,7 +573,8 @@ export class CharacterView extends ItemView {
     if (i.custom) hd.createSpan({ cls: "swrpg-badge", text: "custom" });
     const q = hd.createSpan({ cls: "swrpg-muted", text: "qty " });
     this.num(q, i.qty, (v) => (i.qty = Math.max(1, v)), "swrpg-num tiny");
-    const eqL = hd.createEl("label", { cls: "swrpg-toggle", text: i.kind === "armour" ? "worn" : i.kind === "weapon" ? "equipped" : "carried" });
+    const eqL = hd.createEl("label", { cls: "swrpg-toggle", text: i.kind === "armour" ? "worn" : "carried" });
+    eqL.title = "Unticked = stowed (on the ship): doesn't count towards encumbrance" + (i.kind === "armour" ? " or soak/defence" : "");
     const eq = eqL.createEl("input", { type: "checkbox" });
     eqL.prepend(eq);
     eq.checked = i.equipped;
@@ -607,9 +608,14 @@ export class CharacterView extends ItemView {
     const used = hardPointsUsed(i, ix);
     const ah = card.createDiv({ cls: "swrpg-row" });
     ah.createSpan({ text: `Attachments — hard points ${used} / ${st.hardPoints ?? "?"}`, cls: used > (st.hardPoints ?? 99) ? "swrpg-bad" : "swrpg-muted" });
-    this.button(ah, "Add attachment…", () => this.pick(ix.c.attachments.filter((w) => this.plugin.opts.homebrew || !w.homebrew),
-      (a) => `${a.name} — ${a.hardPoints ?? "?"} HP · ${a.price == null ? "?" : a.price.toLocaleString("en-GB")} cr${a.options.length ? ` · ${a.options.length} mod option${a.options.length > 1 ? "s" : ""}` : ""}`,
-      (a) => { i.attachments.push({ name: a.name, mods: {} }); if (pay && a.price) c.credits -= a.price; }, "Attachment…"));
+    const free = (st.hardPoints ?? 0) - used;
+    this.button(ah, "Add attachment…", () => this.pick(
+      ix.c.attachments.filter((w) => (this.plugin.opts.homebrew || !w.homebrew) && (w.fits === "" || w.fits === i.kind)),
+      (a) => `${a.name} — ${a.hardPoints ?? 0} HP${(a.hardPoints ?? 0) > free ? " (won't fit)" : ""} · ${a.price == null ? "?" : a.price.toLocaleString("en-GB")} cr${a.options.length ? ` · ${a.options.length} mod option${a.options.length > 1 ? "s" : ""}` : ""}`,
+      (a) => {
+        if ((a.hardPoints ?? 0) > free) { new Notice(`${a.name} needs ${a.hardPoints} hard points; ${i.name} has ${Math.max(0, free)} free. (Raise the item's hard points with “Override stats” if your GM allows it.)`); return; }
+        i.attachments.push({ name: a.name, mods: {} }); if (pay && a.price) c.credits -= a.price;
+      }, `Attachment… (${Math.max(0, free)} hard point${free === 1 ? "" : "s"} free)`));
     for (const [ai, att] of i.attachments.entries()) {
       const def = ix.attachment.get(att.name);
       const box = card.createDiv({ cls: "swrpg-attachment" });

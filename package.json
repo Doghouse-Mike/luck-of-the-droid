@@ -1,0 +1,22 @@
+{
+  "name": "swrpg-chargen",
+  "version": "0.1.0",
+  "description": "FFG Star Wars RPG character builder for Obsidian, driven by the SWRPG wiki vault",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "test": "node esbuild.config.mjs test && node --test build-tests/"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  }
+}

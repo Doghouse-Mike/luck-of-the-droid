@@ -1,0 +1,9 @@
+{
+  "id": "swrpg-chargen",
+  "name": "SWRPG Character Builder",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Build and level FFG Star Wars RPG characters from the SWRPG wiki vault, and write them out as linked Markdown character sheets.",
+  "author": "Doghouse-Mike",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,71 @@
+.swrpg { padding: 12px 18px 40px; }
+.swrpg .swrpg-muted { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.swrpg .swrpg-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.swrpg .swrpg-name { font-size: 1.6em; font-weight: 700; flex: 1 1 260px; background: transparent; border: none; border-bottom: 1px solid var(--background-modifier-border); }
+.swrpg .swrpg-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.swrpg .swrpg-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: var(--font-ui-smaller); color: var(--text-muted); margin-right: 4px; }
+
+.swrpg .swrpg-strip { position: sticky; top: -12px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; background: var(--background-primary); border-bottom: 1px solid var(--background-modifier-border); }
+.swrpg .swrpg-stat { min-width: 58px; text-align: center; padding: 4px 8px; border-radius: var(--radius-s); background: var(--background-secondary); }
+.swrpg .swrpg-stat-value { font-size: 1.25em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.swrpg .swrpg-stat-label { font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.swrpg .swrpg-stat.is-xp { background: color-mix(in srgb, var(--interactive-accent) 22%, var(--background-secondary)); }
+.swrpg .swrpg-stat.is-bad { background: color-mix(in srgb, var(--text-error) 28%, var(--background-secondary)); }
+
+.swrpg .swrpg-warnings { margin: 8px 0; padding: 6px 10px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--text-warning) 12%, transparent); }
+.swrpg .swrpg-warnings summary { cursor: pointer; font-weight: 600; }
+
+.swrpg .swrpg-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 10px 0; border-bottom: 1px solid var(--background-modifier-border); }
+.swrpg .swrpg-tabs button { border-radius: var(--radius-s) var(--radius-s) 0 0; box-shadow: none; background: transparent; }
+.swrpg .swrpg-tabs button.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
+
+.swrpg .swrpg-field { margin: 8px 0; display: flex; flex-direction: column; gap: 3px; }
+.swrpg .swrpg-field > label { font-size: var(--font-ui-smaller); color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.swrpg .swrpg-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.swrpg .swrpg-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 8px 0; }
+.swrpg .swrpg-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+.swrpg .swrpg-grow { flex: 1 1 200px; }
+.swrpg .swrpg-num { width: 70px; }
+.swrpg .swrpg-num.tiny { width: 52px; }
+.swrpg .swrpg-text { min-width: 140px; }
+.swrpg textarea.swrpg-text { width: 100%; min-height: 70px; }
+.swrpg .swrpg-md { font-size: var(--font-ui-small); }
+.swrpg .swrpg-card { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); }
+.swrpg .swrpg-chip { display: inline-flex; gap: 3px; align-items: center; padding: 1px 6px; margin: 1px; border-radius: 10px; background: var(--background-secondary); font-size: var(--font-ui-smaller); }
+.swrpg .swrpg-chip button { padding: 0 4px; height: auto; box-shadow: none; background: transparent; }
+.swrpg .swrpg-badge { margin-left: 6px; padding: 1px 6px; border-radius: 8px; font-size: var(--font-ui-smaller); background: color-mix(in srgb, var(--text-warning) 20%, transparent); }
+
+.swrpg .swrpg-stepper { display: inline-flex; align-items: center; gap: 2px; }
+.swrpg .swrpg-stepper button { width: 24px; height: 24px; padding: 0; }
+.swrpg .swrpg-stepper-value { min-width: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.swrpg .swrpg-chars { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.swrpg .swrpg-char { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border-radius: var(--radius-m); background: var(--background-secondary); }
+.swrpg .swrpg-char-value { font-size: 2em; font-weight: 800; line-height: 1; }
+.swrpg .swrpg-char-label { font-weight: 600; }
+
+.swrpg table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
+.swrpg th { text-align: left; font-size: var(--font-ui-smaller); color: var(--text-muted); border-bottom: 1px solid var(--background-modifier-border); padding: 3px 6px; }
+.swrpg td { padding: 2px 6px; border-bottom: 1px solid var(--background-modifier-border-hover); vertical-align: middle; }
+.swrpg tr.is-trained td:first-child { font-weight: 600; }
+
+.swrpg .swrpg-spec { margin: 18px 0; }
+.swrpg .swrpg-spec-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.swrpg .swrpg-spec-head h3 { margin: 0; }
+.swrpg .swrpg-tree { display: grid; grid-template-columns: 1fr 14px 1fr 14px 1fr 14px 1fr; grid-auto-rows: auto; margin-top: 8px; }
+.swrpg .swrpg-talent { min-height: 64px; padding: 6px 8px; border-radius: var(--radius-m); border: 1px solid var(--background-modifier-border); cursor: pointer; background: var(--background-primary-alt); transition: background .12s; }
+.swrpg .swrpg-talent:hover { border-color: var(--interactive-accent); }
+.swrpg .swrpg-talent.is-owned { background: color-mix(in srgb, var(--interactive-accent) 30%, var(--background-primary-alt)); border-color: var(--interactive-accent); }
+.swrpg .swrpg-talent.is-locked { opacity: .45; }
+.swrpg .swrpg-talent-top { display: flex; gap: 6px; justify-content: space-between; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.swrpg .swrpg-talent-cost { font-weight: 700; }
+.swrpg .swrpg-talent-name { font-weight: 600; margin-top: 2px; }
+.swrpg .swrpg-talent select { margin-top: 4px; font-size: var(--font-ui-smaller); height: auto; }
+.swrpg .swrpg-link { align-self: center; justify-self: center; }
+.swrpg .swrpg-link-h { width: 100%; height: 4px; }
+.swrpg .swrpg-link-v { width: 4px; height: 12px; }
+.swrpg .swrpg-link.is-joined { background: var(--text-faint); }
+.swrpg .swrpg-link.is-unknown { background: repeating-linear-gradient(90deg, var(--background-modifier-border) 0 3px, transparent 3px 6px); }
+.swrpg .swrpg-link-v.is-unknown { background: repeating-linear-gradient(0deg, var(--background-modifier-border) 0 3px, transparent 3px 6px); }
+.swrpg .swrpg-link.is-gap { background: transparent; }
+.swrpg .swrpg-link.is-lit { background: var(--interactive-accent); }

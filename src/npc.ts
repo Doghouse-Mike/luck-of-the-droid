@@ -95,7 +95,10 @@ export function itemFromText(entry: string, ix: Index): Item {
     };
   }
   const soak = /\+(\d+)\s*soak/i.exec(details), def = /\+(\d+)\s*defen[cs]e/i.exec(details);
-  if (soak || def) return { ...base, kind: "armour", custom: true, name, stats: { soak: Number(soak?.[1] ?? 0), defense: Number(def?.[1] ?? 0), encumbrance: 0, hardPoints: 0 } };
+  if (soak || def) {
+    const rest = details.split(",").map((x) => x.trim()).filter((x) => x && !/^\+\d+\s*(soak|defen[cs]e)$/i.test(x)).join(", ");
+    return { ...base, kind: "armour", custom: true, name, notes: rest, stats: { soak: Number(soak?.[1] ?? 0), defense: Number(def?.[1] ?? 0), encumbrance: 0, hardPoints: 0 } };
+  }
   return { ...base, kind: "gear", custom: true, name, notes: details, stats: { encumbrance: 0 } };
 }
 
@@ -194,7 +197,7 @@ export function npcFrontmatter(c: Character, rules: Rules): string[] {
 }
 export const NPC_MANAGED = ["adversary_type", "species", ...CHARS, "soak", "wound_threshold", "strain_threshold", "melee_defense", "ranged_defense", "skills", "talents", "abilities", "equipment"];
 
-/** The NPC's stat block, in the layout the vault's adversary notes use. */
+/** The NPC's stat block: characteristics and stats, then skills, talents, abilities, weapons and gear as tables and lists. */
 export function renderNpcSheet(c: Character, rules: Rules, opt: SheetOptions): string {
   if (!isNpc(c)) return "";
   const ix = rules.ix, n: NpcData = c.npc;
@@ -214,43 +217,72 @@ export function renderNpcSheet(c: Character, rules: Rules, opt: SheetOptions): s
   const statVals = [d.soak, minion ? `${d.wounds} (group ${d.wounds * n.groupSize})` : d.wounds, ...(n.type === "Nemesis" ? [d.strain] : []), `${d.defMelee} / ${d.defRanged}`, ...(d.forceRating ? [d.forceRating] : [])];
   out.push(`| ${statHead.join(" | ")} |`, `|${statHead.map(() => ":-:").join("|")}|`, `| ${statVals.join(" | ")} |`, "");
 
-  // Skills, with the pool each rolls.
-  const skills = Object.keys(n.skills).map((name) => ix.findSkill(name)).filter((s): s is NonNullable<typeof s> => !!s).sort((a, b) => a.display.localeCompare(b.display));
-  const skillText = skills.map((s) => {
-    const p = rules.skillPool(c, s);
-    return `${L(s.name, s.display)}${minion ? "" : ` ${n.skills[s.name]}`} (${CHAR_ABBR[s.char]}) ${dice(p.proficiency, p.ability)}`;
-  });
-  const lines: string[] = [];
-  lines.push(minion
-    ? `**Skills (group only):** ${skillText.join(", ") || "None"}${skills.length ? ` — pools for a group of ${n.groupSize}; each minion lost lowers the rank by 1.` : ""}`
-    : `**Skills:** ${skillText.join(", ") || "None"}.`);
-  const talents = n.talents.map((t) => {
-    const tal = ix.talent.get(t.name);
-    const label = tal?.display ?? t.name.replace(/ talent$/, "");
-    const head = `${tal && !tal.fromDataset ? L(t.name, label) : t.link ? L(t.link, label) : label}${t.ranks > 1 || tal?.ranked ? ` ${t.ranks}` : ""}`;
-    const text = t.text || (opt.talentText && tal?.description ? shortText(tal.description) : "");
-    return text ? `${head} (${text.replace(/\.$/, "")})` : head;
-  });
-  lines.push(`**Talents:** ${talents.join(", ") || "None"}.`);
-  lines.push(`**Abilities:** ${n.abilities.map((a) => (a.text ? `${a.name} (${a.text.replace(/\.$/, "")})` : a.name)).join(", ") || "None"}.`);
+  const cell = (x: string) => x.replace(/\|/g, "\\|").replace(/\n+/g, " ");
+  const LT = (target: string, label = target) => L(target, label, true);
 
-  const itemText = (i: Item) => {
-    const st = itemStats(i, ix);
-    const known = !i.custom && (i.kind === "weapon" ? ix.weapon.has(i.name) : i.kind === "armour" ? ix.armour.has(i.name) : ix.gear.has(i.name));
-    const nm = `${known ? L(i.name) : i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`;
-    const extras = [...i.attachments.map((a) => (ix.attachment.has(a.name) ? L(a.name) : a.name)), ...(i.tweaks ?? []).map((t) => TWEAK_LABEL[t.effect]), i.notes].filter(Boolean);
-    if (i.kind === "weapon") {
-      const s = ix.findSkill(st.skill);
-      const dmg = st.addsBrawn ? rules.char(c, "brawn") + st.damage : st.damage;
-      const p = s ? rules.skillPool(c, s) : null;
-      const parts = [s ? L(s.name, s.display) : st.skill, `Damage ${dmg}`, `Critical ${st.crit ?? "—"}`, `Range [${st.range}]`, ...st.qualities, ...extras].filter(Boolean);
-      return `${nm} (${parts.join("; ")})${p ? ` ${dice(p.proficiency, p.ability)}` : ""}`;
+  // Skills: a table with the pool each rolls, two skills per row when there are many.
+  const skills = Object.keys(n.skills).map((name) => ix.findSkill(name)).filter((s): s is NonNullable<typeof s> => !!s).sort((a, b) => a.display.localeCompare(b.display));
+  out.push(minion ? `### Skills (group of ${n.groupSize})` : "### Skills", "");
+  if (!skills.length) out.push("None.", "");
+  else {
+    if (minion) out.push(`Group skills roll at rank ${Math.min(5, n.groupSize - 1)}; each minion lost lowers it by 1.`, "");
+    const cellsOf = (sk: (typeof skills)[number]) => {
+      const p = rules.skillPool(c, sk);
+      return [`${LT(sk.name, sk.display)} (${CHAR_ABBR[sk.char]})`, String(rules.skillRank(c, sk.name)), dice(p.proficiency, p.ability)];
+    };
+    const pairs = skills.length > 6;
+    out.push(pairs ? "| Skill | Rank | Dice | Skill | Rank | Dice |" : "| Skill | Rank | Dice |", pairs ? "|:--|:-:|:--|:--|:-:|:--|" : "|:--|:-:|:--|");
+    const half = Math.ceil(skills.length / 2);
+    if (pairs) for (let i = 0; i < half; i++) out.push(`| ${[...cellsOf(skills[i]), ...(skills[i + half] ? cellsOf(skills[i + half]) : ["", "", ""])].join(" | ")} |`);
+    else for (const sk of skills) out.push(`| ${cellsOf(sk).join(" | ")} |`);
+    out.push("");
+  }
+
+  // Talents and abilities: one per line, name first.
+  if (n.talents.length) {
+    out.push("### Talents", "");
+    for (const t of n.talents) {
+      const tal = ix.talent.get(t.name);
+      const label = tal?.display ?? t.name.replace(/ talent$/, "");
+      const head = `**${tal && !tal.fromDataset ? L(t.name, label) : t.link ? L(t.link, label) : label}${t.ranks > 1 || tal?.ranked ? ` ${t.ranks}` : ""}**`;
+      const text = t.text || (opt.talentText && tal?.description ? shortText(tal.description) : "");
+      out.push(`- ${head}${text ? ` — ${sentenceCase(text)}` : ""}`);
     }
-    if (i.kind === "armour") return `${nm} (+${st.soak} soak, +${st.defense} defence${extras.length ? `; ${extras.join("; ")}` : ""})`;
-    return extras.length ? `${nm} (${extras.join("; ")})` : nm;
-  };
-  lines.push(`**Equipment:** ${c.inventory.map(itemText).join(", ") || "None"}.`);
-  out.push(lines.join("\\\n"), "");
+    out.push("");
+  }
+  if (n.abilities.length) {
+    out.push("### Abilities", "");
+    for (const a of n.abilities) out.push(`- **${a.name}**${a.text ? ` — ${sentenceCase(a.text)}` : ""}`);
+    out.push("");
+  }
+
+  // Weapons: a table like the player-character sheet's.
+  const known = (i: Item) => !i.custom && (i.kind === "weapon" ? ix.weapon.has(i.name) : i.kind === "armour" ? ix.armour.has(i.name) : ix.gear.has(i.name));
+  const extrasOf = (i: Item, inTable: boolean) => [...i.attachments.map((a) => (ix.attachment.has(a.name) ? L(a.name, a.name, inTable) : a.name)), ...(i.tweaks ?? []).map((t) => TWEAK_LABEL[t.effect]), i.notes].filter(Boolean);
+  const weapons = c.inventory.filter((i) => i.kind === "weapon");
+  if (weapons.length) {
+    out.push("### Weapons", "", "| Weapon | Skill | Damage | Crit | Range | Qualities | Dice |", "|:--|:--|:-:|:-:|:--|:--|:--|");
+    for (const i of weapons) {
+      const st = itemStats(i, ix);
+      const sk = ix.findSkill(st.skill);
+      const dmg = st.addsBrawn ? rules.char(c, "brawn") + st.damage : st.damage;
+      const p = sk ? rules.skillPool(c, sk) : null;
+      const name = `${known(i) ? LT(i.name) : cell(i.name)}${i.qty > 1 ? ` ×${i.qty}` : ""}`;
+      out.push(`| ${name} | ${sk ? LT(sk.name, sk.display) : cell(st.skill)} | ${dmg} | ${st.crit ?? "—"} | ${cell(st.range)} | ${cell([...st.qualities, ...st.notes.map(unlink), ...extrasOf(i, true)].join(", "))} | ${p ? dice(p.proficiency, p.ability) : ""} |`);
+    }
+    out.push("");
+  }
+  const rest = c.inventory.filter((i) => i.kind !== "weapon");
+  if (rest.length) {
+    out.push("### Armour & gear", "");
+    for (const i of rest) {
+      const st = itemStats(i, ix);
+      const name = `**${known(i) ? L(i.name) : i.name}**${i.qty > 1 ? ` ×${i.qty}` : ""}`;
+      const bits = [...(i.kind === "armour" ? [`+${st.soak} soak, +${st.defense} defence`] : []), ...extrasOf(i, false)];
+      out.push(`- ${name}${bits.length ? ` — ${bits.join("; ")}` : ""}`);
+    }
+    out.push("");
+  }
 
   if (n.tactics) out.push("## Tactics", "", n.tactics, "");
   for (const m of c.motivations) out.push(`- **${m.kind}:** ${m.name}${m.notes ? ` — ${m.notes}` : ""}`);

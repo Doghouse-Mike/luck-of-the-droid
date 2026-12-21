@@ -39,8 +39,10 @@ test("NPC copied from a vault nemesis keeps its stat block", () => {
   assert.equal(missile.kind, "weapon");
   assert.equal(itemStats(missile, ix).damage, 20);
   const sheet = renderNpcSheet(c, rules, opt);
-  assert.match(sheet, /\*\*Skills:\*\* .*\[\[Ranged - Heavy \(Ag\)\|Ranged \(Heavy\)\]\] 5/);
-  assert.match(sheet, /Damage 20; Critical \d; Range \[Extreme\]/);
+  assert.match(sheet, /\| \[\[Ranged - Heavy \(Ag\)\\\|Ranged \(Heavy\)\]\] \(Ag\) \| 5 \|/);
+  assert.match(sheet, /Missile Tube.* \| 20 \| \d \| Extreme \|/i);
+  assert.match(sheet, /^- \*\*\[\[Adversary talent\|Adversary\]\] 2\*\* — Upgrade difficulty/m);
+  assert.doesNotMatch(sheet, /\\$/m);
 });
 
 test("minion group skills follow the group size", () => {
@@ -51,8 +53,8 @@ test("minion group skills follow the group size", () => {
   assert.equal(rules.skillRank(c, "Perception (Cun)"), 3);
   assert.equal(rules.derived(c).strain, 0);
   const sheet = renderNpcSheet(c, rules, opt);
-  assert.match(sheet, /Skills \(group only\)/);
-  assert.match(sheet, /group of 4/);
+  assert.match(sheet, /### Skills \(group of 4\)/);
+  assert.match(sheet, /\| \[\[Perception \(Cun\)\\\|Perception\]\] \(Cun\) \| 3 \|/);
 });
 
 test("NPC note round-trips and writes Bestiary-style frontmatter", () => {

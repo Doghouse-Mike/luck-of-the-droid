@@ -42,7 +42,13 @@ export interface SwaAdversary {
 
 const CAP: Record<CharKey, string> = { brawn: "Brawn", agility: "Agility", intellect: "Intellect", cunning: "Cunning", willpower: "Willpower", presence: "Presence" };
 /** SWA dice/symbol codes (":average:", ":triumph:") as words. */
-export const swaText = (s: string) => s.replace(/(?::[a-z-]+:)+/g, (run) => `*${(run.match(/[a-z-]+/g) ?? []).map((w) => w.replace(/-/g, " ")).join(" ")}*`);
+export const swaText = (s: string) => s.replace(/(?::[a-z-]+:)+/g, (run) => {
+  // ":advantage::advantage::threat:" -> "2 *advantage*, *threat*"
+  const words = (run.match(/[a-z-]+/g) ?? []).map((w) => w.replace(/-/g, " "));
+  const groups: [string, number][] = [];
+  for (const w of words) { const last = groups[groups.length - 1]; if (last?.[0] === w) last[1]++; else groups.push([w, 1]); }
+  return groups.map(([w, k]) => `${k > 1 ? `${k} ` : ""}*${w}*`).join(", ");
+});
 /** "Ranged: Light" -> "Ranged (Light)". */
 const fromSwaSkill = (s: string) => s.replace(/^(.*?):\s*(.+)$/, "$1 ($2)");
 /** "Ranged (Light)" -> "Ranged: Light". */

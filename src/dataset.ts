@@ -2,6 +2,7 @@
 // Packs live as JSON in the plugin's datasets/ folder. Merging is by name: a dataset entry that matches a
 // vault note enriches it (tree connections, Force power trees); one that doesn't is added as dataset-only.
 import { parseXml, SKILL_KEYS, XNode } from "./oggdude";
+import { symbolText } from "./links";
 
 /** One box of a Force power / signature ability tree (spans 1-4 columns). */
 export interface AbilityNode {
@@ -41,7 +42,7 @@ export function oggMarkdown(s: string): string {
     .replace(/\[H\d\](.*?)\[h\d\]/gi, "\n**$1**\n")
     .replace(/\[B\]([\s\S]*?)\[b\]/g, "**$1**").replace(/\[I\]([\s\S]*?)\[i\]/g, "*$1*")
     .replace(/\[P\]/gi, "\n\n").replace(/\[BR\]/gi, "\n")
-    .replace(/\[(DI|AB|PR|CH|BO|SE|FO|SU|AD|TR|FA|TH|DE|LI|DA|FP)\]/g, (_m, k: string) => `*${DICE[k]}*`)
+    .replace(/\[(DI|AB|PR|CH|BO|SE|FO|SU|AD|TR|FA|TH|DE|LI|DA|FP)\]/g, (_m, k: string) => symbolText(DICE[k]))
     .replace(/\[[A-Za-z]+\]/g, "")
     .replace(/\n{3,}/g, "\n\n").trim();
 }

@@ -4,7 +4,7 @@ import { CHARS, CHAR_ABBR, CharKey, Index } from "./compendium";
 import { ADVERSARY_TYPES, AdversaryType, Character, Item, NpcData, isNpc, newNpc } from "./model";
 import { TWEAK_LABEL, itemStats } from "./items";
 import type { Rules } from "./rules";
-import { SheetOptions, dice, portraitMd, unlink } from "./sheet";
+import { SheetOptions, dice, linkerFor, portraitMd, unlink } from "./sheet";
 
 const CHAR_NAME: Record<CharKey, string> = { brawn: "Brawn", agility: "Agility", intellect: "Intellect", cunning: "Cunning", willpower: "Willpower", presence: "Presence" };
 
@@ -201,13 +201,14 @@ export const NPC_MANAGED = ["adversary_type", "species", ...CHARS, "soak", "woun
 export function renderNpcSheet(c: Character, rules: Rules, opt: SheetOptions): string {
   if (!isNpc(c)) return "";
   const ix = rules.ix, n: NpcData = c.npc;
-  const L = (target: string, label = target, inTable = false) => (opt.links ? `[[${target}${label !== target ? (inTable ? "\\|" : "|") + label : ""}]]` : label);
+  const lk = linkerFor(opt);
+  const L = (target: string, label = target, inTable = false) => lk.link(target, label, inTable);
   const d = rules.derived(c);
   const out: string[] = [];
   const minion = n.type === "Minion";
 
   const id = [`**${n.type}**`, c.species ? (ix.species.has(c.species) ? L(c.species) : c.species) : "",
-    minion ? `group of ${n.groupSize}` : "", n.template ? `based on ${opt.links && !n.template.startsWith("Star Wars Adversaries:") ? `[[${n.template}|${n.template.split("/").pop()}]]` : n.template.split("/").pop()}` : ""].filter(Boolean);
+    minion ? `group of ${n.groupSize}` : "", n.template ? `based on ${!n.template.startsWith("Star Wars Adversaries:") ? lk.link(n.template, n.template.split("/").pop()) : n.template.split("/").pop()}` : ""].filter(Boolean);
   out.push(...portraitMd(c));
   out.push(`> [!abstract] ${id.join(" · ")}`, "");
 
@@ -288,7 +289,7 @@ export function renderNpcSheet(c: Character, rules: Rules, opt: SheetOptions): s
   for (const m of c.motivations) out.push(`- **${m.kind}:** ${m.name}${m.notes ? ` — ${m.notes}` : ""}`);
   if (c.motivations.length) out.push("");
   const sp = rules.species(c);
-  if (sp?.abilities && opt.talentText) out.push(`## Species abilities (${L(c.species)})`, "", opt.links ? sp.abilities : unlink(sp.abilities), "");
+  if (sp?.abilities && opt.talentText) out.push(`## Species abilities (${L(c.species)})`, "", lk.text(sp.abilities), "");
   const desc = c.description;
   const looks = (["gender", "age", "height", "build", "hair", "eyes"] as const).filter((k) => desc[k]).map((k) => `**${k[0].toUpperCase() + k.slice(1)}:** ${desc[k]}`);
   if (looks.length || desc.features || desc.background) {
@@ -297,5 +298,5 @@ export function renderNpcSheet(c: Character, rules: Rules, opt: SheetOptions): s
     if (desc.features) out.push(desc.features, "");
     if (desc.background) out.push(desc.background, "");
   }
-  return out.join("\n");
+  return lk.text(out.join("\n"));
 }

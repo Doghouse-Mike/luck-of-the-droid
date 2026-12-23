@@ -1,6 +1,6 @@
 {
   "name": "luck-of-the-droid",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Luck of the Droid: a Star Wars RPG (Fantasy Flight) character builder for Obsidian",
   "main": "main.js",
   "type": "module",
@@ -17,6 +17,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-obsidianmd": "^0.6.0",
     "obsidian": "^1.16.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0"
   },

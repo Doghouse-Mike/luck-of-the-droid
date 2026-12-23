@@ -1,5 +1,6 @@
 // Renders a Character as a Markdown character sheet with wikilinks into the rules vault.
 import { CHARS, CHAR_ABBR, Skill } from "./compendium";
+import { Linker } from "./links";
 import type { Character, Item } from "./model";
 import { TWEAK_LABEL, itemStats } from "./items";
 import { nodeId, treeCost } from "./powers";
@@ -8,6 +9,8 @@ import { Rules, talentCost } from "./rules";
 export interface SheetOptions {
   /** Link names to their vault notes. Off = plain text (for sheets shared outside the vault). */
   links: boolean;
+  /** Where links point (overrides `links`): vault notes, the online wiki, or none. */
+  linker?: Linker;
   /** Include each talent's full rules text under its name. */
   talentText: boolean;
 }
@@ -18,6 +21,8 @@ const CHAR_NAME: Record<string, string> = {
 };
 
 export const unlink = (s: string) => s.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_m, a: string, b: string) => b || a);
+
+export const linkerFor = (opt: SheetOptions) => opt.linker ?? new Linker(opt.links ? "vault" : "none");
 
 export function dice(proficiency: number, ability: number) {
   return "🟡".repeat(proficiency) + "🟢".repeat(ability) || "—";
@@ -33,8 +38,8 @@ export function portraitMd(c: Character, width = 260): string[] {
 export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): string {
   const ix = rules.ix;
   // In a table cell the alias pipe must be escaped, or it splits the cell.
-  const L = (target: string, label = target, inTable = false) =>
-    opt.links ? `[[${target}${label !== target ? (inTable ? "\\|" : "|") + label : ""}]]` : label;
+  const lk = linkerFor(opt);
+  const L = (target: string, label = target, inTable = false) => lk.link(target, label, inTable);
   const LT = (target: string, label = target) => L(target, label, true);
   const out: string[] = [];
   const d = rules.derived(c);
@@ -134,7 +139,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
       out.push(head);
       if (opt.talentText && t?.description) {
         out.push("");
-        for (const para of t.description.split(/\n\s*\n/)) out.push(...para.split("\n").map((l) => `  ${opt.links ? l : unlink(l)}`), "");
+        for (const para of t.description.split(/\n\s*\n/)) out.push(...para.split("\n").map((l) => `  ${lk.text(l)}`), "");
       }
     }
     out.push("");
@@ -210,7 +215,7 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
   const sp = rules.species(c);
   if (sp?.abilities || c.speciesNotes) {
     out.push(`## Species abilities (${L(c.species)})`, "");
-    if (sp?.abilities) out.push(opt.links ? sp.abilities : unlink(sp.abilities));
+    if (sp?.abilities) out.push(lk.text(sp.abilities));
     if (c.speciesNotes) out.push("", c.speciesNotes);
     out.push("");
   }
@@ -234,5 +239,5 @@ export function renderSheet(c: Character, rules: Rules, opt: SheetOptions): stri
   out.push(`Spent ${xp.spent}: characteristics ${xp.characteristics}, skills ${xp.skills}, specialisations ${xp.specializations}, talents ${xp.talents}${(c.extraTalents ?? []).some((t) => t.cost) ? ` (${(c.extraTalents ?? []).reduce((a, t) => a + t.cost, 0)} outside the trees)` : ""}` +
     `${xp.force ? `, Force ${xp.force}` : ""}${xp.signature ? `, signature ${xp.signature}` : ""}${xp.upgrades ? `, upgrades ${xp.upgrades}` : ""}${xp.other ? `, other ${xp.other}` : ""}. **Unspent: ${xp.available}.**`, "");
 
-  return out.join("\n");
+  return lk.text(out.join("\n"));
 }

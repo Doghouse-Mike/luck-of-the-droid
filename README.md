@@ -1,10 +1,13 @@
 # Luck of the Droid
 
 An Obsidian plugin: an OggDude-style character builder for Fantasy Flight's Star Wars Roleplaying Game
-(Edge of the Empire, Age of Rebellion, Force and Destiny), for player characters and NPCs. It reads the rules
-from the [SWRPG wiki vault](https://github.com/Doghouse-Mike/SWRPG-Obsidian-Vault) (or the
-[GM Vault](https://github.com/Doghouse-Mike/SWRPG-GM-Vault) built from it). It keeps each character in a
-Markdown note, with a generated sheet that links every skill, talent and item to its wiki note.
+(Edge of the Empire, Age of Rebellion, Force and Destiny), for player characters and NPCs. It keeps each
+character in a Markdown note, with a generated sheet that links every skill, talent and item to its rules.
+
+It works in any vault: the rules come built in, taken from the Star Wars RPG (FFG) wiki, and the sheet's links go
+to the wiki online. It's at its best in a vault that holds the wiki itself, such as the
+[GM Vault](https://github.com/Doghouse-Mike/SWRPG-GM-Vault): see
+[Better with the GM Vault](#better-with-the-gm-vault).
 
 **Try it:** [swrpgchargen-vault](https://github.com/Doghouse-Mike/swrpgchargen-vault) is a ready-made vault
 with the plugin enabled, its data, and example characters and NPCs.
@@ -13,6 +16,65 @@ with the plugin enabled, its data, and example characters and NPCs.
 [latest release](https://github.com/Doghouse-Mike/luck-of-the-droid/releases/latest) into
 `<vault>/.obsidian/plugins/luck-of-the-droid/`, then enable *Luck of the Droid* under Community plugins.
 (Or install it with the BRAT plugin from `Doghouse-Mike/luck-of-the-droid`.)
+
+## Better with the GM Vault
+
+On its own, the plugin has the rules it needs to build characters: every species, career, specialisation,
+talent, Force power, signature ability and item, with talent tree connections. Its sheets link to the wiki on
+the web.
+
+Put the rules notes in your vault and it gets a lot more useful:
+
+| | Plugin on its own | With the GM Vault's notes |
+|---|---|---|
+| Building characters and NPCs | ✓ | ✓ |
+| Sheet links go to | the wiki online (your choice of site) | notes in your vault, which work offline |
+| Hover a talent or item for its full rules | | ✓ (Obsidian's page preview) |
+| Links between rules (a talent's text links the dice, qualities and skills it mentions) | online | ✓ in the vault |
+| NPCs from the wiki's 136 adversary stat blocks | | ✓ |
+| Bases: browse species, gear, adversaries and planets as tables | | ✓ |
+| Lore: canon planets, species and the galaxy map cheatsheets | | ✓ |
+| Fix or add rules yourself, by editing a note | | ✓ |
+
+The vaults:
+
+- **[GM Vault](https://github.com/Doghouse-Mike/SWRPG-GM-Vault)**: the wiki's rules, plus canon lore and planet
+  cheatsheets from Wookieepedia. About 15,000 notes, 107 MB.
+- **[SWRPG wiki vault](https://github.com/Doghouse-Mike/SWRPG-Obsidian-Vault)**: just the wiki. About 3,600 notes.
+- **[swrpgchargen-vault](https://github.com/Doghouse-Mike/swrpgchargen-vault)**: the GM Vault with this plugin
+  already set up, plus example characters. The quickest way to try it all.
+
+### Adding the rules to a vault you already have
+
+You don't need a separate vault: the rules folders can live inside the one you use.
+
+1. Download the [GM Vault](https://github.com/Doghouse-Mike/SWRPG-GM-Vault) (*Code → Download ZIP*) and unzip it
+   somewhere outside your vault.
+2. Copy its folders into your vault, either at the top or inside one folder of their own (say `Star Wars/`).
+   **Don't copy its `.obsidian` folder**: that would replace your own settings and plugins.
+
+   | Folder | Size | Needed for |
+   |---|---|---|
+   | `Skills`, `Species`, `Categories`, `Careers & Specializations`, `Talents`, `Force Powers`, `Signature Abilities`, `Equipment` | ~13 MB, 2,800 notes | Building characters from your vault's notes |
+   | `Rules & Reference` | 28 notes | The dice and qualities that rules text links to |
+   | `Adversaries & Creatures` | 136 notes | NPC templates |
+   | `Vehicles` | 630 notes | Reference only |
+   | `Lore` | 91 MB, 11,400 notes | Reference only: skip it if you only want the rules |
+   | `Bases` | | The tables. If you used a subfolder, edit each `.base` file's `file.inFolder("…")` paths to match |
+
+3. If you put them inside a folder, open *Settings → Luck of the Droid* and set **Rules notes inside folder** to
+   that folder's name.
+4. Run the command **Rebuild rules data from vault**. A notice says how many specialisations, talents and items it
+   found. Set **Link names to** to *Automatic* or *Notes in this vault*, and re-save a sheet to switch its links over.
+
+Good to know:
+
+- The wiki's notes have plain names such as `Droid`, `Mechanics (Int)` or `Stun`. If your vault already has a note
+  with the same name, Obsidian links to whichever is closer, so a sheet link may open yours.
+- Anything the plugin needs that the GM Vault's notes don't carry, such as talent tree connections and species
+  starting rules, comes from its built-in copy. Properties you add to a note win.
+- To update the rules later, download the GM Vault again and copy the same folders over the old ones. The
+  rules notes are the wiki's text, so don't keep your own edits in them.
 
 Formerly "SWRPG Character Builder" (plugin id `swrpg-chargen`); character notes made with that work unchanged.
 
@@ -153,11 +215,13 @@ NPCs use the adversary rules instead of XP: characteristics, skill ranks and tal
 | **Homebrew** | Shows the wiki's community homebrew. Also in the builder header. |
 | **reSpec** | Shows the fan "(reSpec)" rewrites. Separate switch; also in the builder header. |
 | **Enforce talent tree paths** | Only lets you buy talents joined to one you already own. |
-| **Link to rules notes** | Links names to their vault notes. Turn off for sheets shared outside the vault. |
+| **Link names to** | Where a sheet's links go. **Automatic**: your vault's rules notes if it has them, otherwise the official wiki. **Notes in this vault**. **Official wiki** ([Fandom](https://star-wars-rpg-ffg.fandom.com)). **Wiki mirror**: a [Quartz](https://quartz.jzhao.xyz/) site built from the wiki vault, by default [this one](https://doghouse-mike.github.io/swrpg-wiki/), set by **Wiki mirror address**; pages it lacks link to the official wiki. **Nothing**: plain text, for sheets you'll share elsewhere. Re-save a sheet to update its links. |
+| **Dice icons** | Draws an icon for each die and result (boost, setback, ability, difficulty, proficiency, challenge, Force; success, advantage, triumph, failure, threat, despair, light and dark points) before links to them, in sheets and every other note. Reading view only. |
 | **Talent text** | Prints each talent's rules text on the sheet. |
 | **Pay for gear** | Deducts an item's price from credits when you add it. |
+| **Rules notes inside folder** | The folder holding the rules folders, if you copied them into a folder of a bigger vault. |
 | **Folder paths** | Where each kind of rules note lives. |
-| **Rules data pack** | *Save rules data pack* writes `compendium.json` into the plugin folder. With it, the builder works in a vault that doesn't hold the wiki; names then show as plain text. |
+| **Rules data pack** | *Save rules data pack* writes `compendium.json` into the plugin folder. A vault without the rules notes then uses it instead of the built-in rules: handy for carrying your own rules edits to another vault. |
 
 ## From RPG Sessions
 
@@ -252,8 +316,8 @@ versions, kept in the plugin folder, are moved here automatically. They are merg
 
 The wiki and GM vaults stay clean copies of their wikis. These properties live only in the
 [test vault](https://github.com/Doghouse-Mike/swrpgchargen-vault), and in `tools/chargen-props.json` here.
-Without them the builder still works: tree connections then come from an imported OggDude dataset, and species
-free ranks are set by hand.
+The plugin also carries them in its built-in data, so a vault whose notes lack them (a copy of the wiki or GM
+vault) gets them anyway. Properties on a note win.
 
 Two sets of note properties, written by the scripts in `tools/`:
 
@@ -308,8 +372,9 @@ python3 -I tools/keymap.py  <OggDude DataCustom> "<vault>" src/oggdude-keys.json
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Star Wars is © Lucasfilm Ltd.; game rules © Fantasy Flight Games / Edge Studio. The
-code is MIT; the game content it reads lives in the vaults, under their own licences.
+The code is MIT, see [LICENSE](LICENSE). The built-in rules data (`src/bundled-data.ts`, inside `main.js`) is
+from the Star Wars RPG (FFG) wiki and is CC BY-SA 3.0, see [DATA-LICENSE.md](DATA-LICENSE.md). Star Wars is ©
+Lucasfilm Ltd.; game rules © Fantasy Flight Games / Edge Studio.
 
 ## Credits
 
@@ -318,12 +383,13 @@ code is MIT; the game content it reads lives in the vaults, under their own lice
   and export use its JSON format, and the example NPCs marked "based on Star Wars Adversaries" were copied from
   its database. The plugin doesn't ship that database: you import it yourself. The project has no licence, so
   its data stays its authors'.
-- **Memory Cores and Motivators** by Matope ([SWRPG Community forum](https://forum.swrpgcommunity.com/t/memory-cores-and-motivators-a-book-for-droids/34)): the droid options in `Homebrew/Memory Cores and Motivators.md` in the test vault, used by the builder's droid option.
+- **Memory Cores and Motivators** by Matope ([SWRPG Community forum](https://forum.swrpgcommunity.com/t/memory-cores-and-motivators-a-book-for-droids/34)): the droid options in `Homebrew/Memory Cores and Motivators.md` in the test vault, used by the builder's droid option, and built into the plugin for vaults without that note.
 - **OggDude's Character Generator** and the community dataset by
   [Septaris](https://github.com/Septaris/OggDudes-Custom-Dataset-SW): talent tree connections, Force power and
   signature ability trees, and the character file format.
 - **reSpecialized Project** and **Fires of Resistance** (community homebrew, via their OggDude datasets).
-- **Star Wars RPG (FFG) wiki** on Fandom, the source of the rules vault.
+- **[Star Wars RPG (FFG) wiki](https://star-wars-rpg-ffg.fandom.com)** on Fandom and its contributors: the source
+  of the rules vault and the plugin's built-in rules data (CC BY-SA 3.0).
 - Star Wars is © Lucasfilm Ltd. The Star Wars Roleplaying Game is published by Fantasy Flight Games / Edge
   Studio. This is an unofficial fan tool, not affiliated with or endorsed by either.
 
@@ -341,6 +407,11 @@ I'll blow it on some combination of bike parts, nerd things, cameras, and music 
 npm install
 npm test          # runs against ~/Documents/Star Wars RPG (FFG) Wiki (or $SWRPG_VAULT); OGG_SAMPLES=<dir> adds real-file import tests
 npm run build     # main.js
+npx tsx tools/build-bundle.ts <swrpgchargen-vault> <FFG wiki vault>   # refresh the built-in rules data
 ```
+
+`tools/build-bundle.ts` writes `src/bundled-data.ts`: the compendium built from the chargen vault's rules notes,
+an index of the wiki's pages (for links to the wiki online or its mirror) and the droid upgrade notes, gzipped.
+Rebuild it after the vaults update, then release.
 
 Install by copying `main.js`, `manifest.json` and `styles.css` to `<vault>/.obsidian/plugins/luck-of-the-droid/`.

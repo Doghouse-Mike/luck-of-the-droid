@@ -105,7 +105,9 @@ export class CharacterView extends ItemView {
 
   // ---------- small widgets ----------
   private link(parent: HTMLElement, note: string, label = note) {
-    if (!this.plugin.linksOn()) return parent.createSpan({ text: label });
+    const lk = this.plugin.linkerNow;
+    if (!lk.on) return parent.createSpan({ text: label });
+    if (!lk.vault) return parent.createEl("a", { text: label, cls: "external-link", href: lk.url(note) ?? "", attr: { target: "_blank", rel: "noopener" } });
     const a = parent.createEl("a", { text: label, cls: "internal-link", href: note });
     a.addEventListener("click", (e) => { e.preventDefault(); void this.app.workspace.openLinkText(note, this.file?.path ?? "", Keymap.isModEvent(e) || "tab"); });
     a.addEventListener("mouseover", (event) => this.app.workspace.trigger("hover-link", { event, source: VIEW_TYPE, hoverParent: this, targetEl: a, linktext: note, sourcePath: this.file?.path ?? "" }));
@@ -144,7 +146,7 @@ export class CharacterView extends ItemView {
   }
   private md(parent: HTMLElement, markdown: string) {
     const el = parent.createDiv({ cls: "swrpg-md" });
-    void MarkdownRenderer.render(this.app, markdown, el, this.file?.path ?? "", this);
+    void MarkdownRenderer.render(this.app, this.plugin.linkerNow.text(markdown), el, this.file?.path ?? "", this);
     return el;
   }
   private pick<T>(items: T[], label: (t: T) => string, chosen: (t: T) => void, placeholder: string) {
@@ -807,7 +809,7 @@ export class CharacterView extends ItemView {
       box.createDiv({ cls: "swrpg-talent-name", text: n.name });
       if (n.description) {
         const d = box.createDiv({ cls: "swrpg-power-desc" });
-        void MarkdownRenderer.render(this.app, n.description, d, this.file?.path ?? "", this);
+        void MarkdownRenderer.render(this.app, this.plugin.linkerNow.text(n.description), d, this.file?.path ?? "", this);
       }
       box.onclick = (ev) => {
         if ((ev.target as HTMLElement).closest("a")) return;

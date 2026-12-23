@@ -1,5 +1,7 @@
 import { App, FuzzySuggestModal, Menu, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, normalizePath } from "obsidian";
 import { destructive } from "./ui";
+import { BUNDLE_GZ_B64 } from "./bundled-data";
+import { DEFAULT_MIRROR, LinkMode, Linker } from "./links";
 import { buildCompendium, Compendium, DEFAULT_FOLDERS, FolderSettings, Index, SourceFile } from "./compendium";
 import { ADVERSARY_TYPES, AdversaryType, Character, isNpc, newCharacter, newNpc } from "./model";
 import { AdversaryNote, npcFrontmatter, npcFromAdversary, npcFromCharacter, renderNpcSheet } from "./npc";
@@ -12,17 +14,26 @@ import { CharacterView, VIEW_TYPE } from "./view";
 import { exportJson, importAny } from "./io";
 import { exportOggDude } from "./oggdude";
 import { DatasetFile, DatasetPack, parseDataset, unzip } from "./dataset";
-import { mergePacks } from "./merge";
+import { fillFromBundle, mergePacks } from "./merge";
 
 export interface Settings {
   folders: FolderSettings;
+  /** Folder the rules notes sit under, when the wiki was copied into a subfolder of a bigger vault ("" = vault root). */
+  rulesRoot: string;
   charactersFolder: string;
   /** Where new NPC notes go. */
   npcFolder: string;
   /** The vault's adversary stat-block notes, offered as NPC templates. */
   adversaryFolder: string;
-  links: boolean;
+  /** Old on/off switch (before 0.2), read once to set `linkTo`. */
+  links?: boolean;
+  /** Where sheet links point. "auto": vault notes when the rules notes are here, otherwise the online wiki. */
+  linkTo: LinkSetting;
+  /** Base address of a Quartz mirror of the FFG wiki, for linkTo "mirror". */
+  mirrorUrl: string;
   talentText: boolean;
+  /** Draw dice and result icons before links to the wiki's Narrative Dice headings, in every note. */
+  diceIcons: boolean;
   homebrew: boolean;
   respec: boolean;
   strictTrees: boolean;
@@ -38,11 +49,14 @@ export interface Settings {
 }
 const DEFAULTS: Settings = {
   folders: { ...DEFAULT_FOLDERS },
+  rulesRoot: "",
   charactersFolder: "Characters",
   npcFolder: "Characters/NPCs",
   adversaryFolder: "Adversaries & Creatures",
-  links: true,
+  linkTo: "auto",
+  mirrorUrl: DEFAULT_MIRROR,
   talentText: true,
+  diceIcons: true,
   homebrew: false,
   respec: false,
   strictTrees: true,
@@ -53,6 +67,9 @@ const DEFAULTS: Settings = {
   exportToVault: false,
 };
 const PACK = "compendium.json";
+type LinkSetting = "auto" | LinkMode;
+/** The rules data built into the plugin (see tools/build-bundle.ts). */
+interface Bundle { version: number; built: string; comp: Compendium; notes: Record<string, [string] | [string, string]>; upgrades: Record<string, string>; }
 /** Note (in the dataset folder) holding an imported Star Wars Adversaries library. */
 const SWA_NOTE = "Star Wars Adversaries";
 
@@ -70,7 +87,11 @@ export default class SwrpgPlugin extends Plugin {
   private loading: Promise<void> | null = null;
 
   async onload() {
-    this.opts = Object.assign({}, DEFAULTS, (await this.loadData()) as Partial<Settings> | null);
+    const saved = (await this.loadData()) as Partial<Settings> | null;
+    this.opts = Object.assign({}, DEFAULTS, saved);
+    if (saved && saved.linkTo === undefined && saved.links === false) this.opts.linkTo = "none";
+    delete this.opts.links;
+    document.body.toggleClass("lotd-dice-icons", this.opts.diceIcons);
     this.opts.folders = { ...DEFAULT_FOLDERS, ...this.opts.folders };
     this.registerView(VIEW_TYPE, (leaf) => new CharacterView(leaf, this));
     this.registerHoverLinkSource(VIEW_TYPE, { display: "Luck of the Droid", defaultMod: false });
@@ -187,21 +208,26 @@ export default class SwrpgPlugin extends Plugin {
     });
   }
 
+  onunload() { document.body.removeClass("lotd-dice-icons"); }
+
   async saveSettings() { await this.saveData(this.opts); this.compendium = null; }
 
   async ensureCompendium(force = false): Promise<Compendium> {
     if (this.compendium && !force) return this.compendium;
     if (!this.loading) {
       this.loading = (async () => {
-        const folders = (Object.values(this.opts.folders) as string[]).map((f) => f.replace(/\/$/, "") + "/");
+        const root = this.opts.rulesRoot.trim().replace(/^\/+|\/+$/g, "");
+        const ruleFolders = Object.fromEntries(Object.entries(this.opts.folders).map(([k, f]) => [k, root ? `${root}/${f}` : f])) as unknown as FolderSettings;
+        const folders = (Object.values(ruleFolders) as string[]).map((f) => f.replace(/\/$/, "") + "/");
         const files = this.app.vault.getMarkdownFiles().filter((f) => folders.some((d) => f.path.startsWith(d)));
         const src: SourceFile[] = await Promise.all(files.map(async (f) => ({ path: f.path, text: await this.app.vault.cachedRead(f) })));
-        let comp = buildCompendium(src, this.opts.folders);
+        let comp = buildCompendium(src, ruleFolders);
         this.fromVault = comp.specs.length > 0 && comp.skills.length > 0;
+        if (this.fromVault) fillFromBundle(comp, (await this.bundle()).comp);
         if (!this.fromVault) {
           const p = normalizePath(`${this.manifest.dir}/${PACK}`);
           if (await this.app.vault.adapter.exists(p)) comp = JSON.parse(await this.app.vault.adapter.read(p)) as Compendium;
-          else new Notice("Luck of the Droid: no rules notes found in the configured folders, and no data pack. Check the plugin settings.");
+          else comp = (await this.bundle()).comp;
         }
         const packs = await this.loadPacks();
         if (packs.length) {
@@ -210,6 +236,7 @@ export default class SwrpgPlugin extends Plugin {
           this.mergeReport = merged.report;
         } else this.mergeReport = [];
         this.fullCompendium = comp;
+        this.linkerNow = await this.linker();
         comp = filterContent(comp, this.opts.homebrew, this.opts.respec);
         this.compendium = comp;
         if (force) new Notice(`Luck of the Droid: loaded ${comp.specs.length} specialisations, ${comp.talents.length} talents, ${comp.weapons.length + comp.armour.length + comp.gear.length} items.`);
@@ -220,7 +247,40 @@ export default class SwrpgPlugin extends Plugin {
   }
 
   async rules() { return new Rules(new Index(await this.ensureCompendium())); }
-  linksOn() { return this.opts.links && this.fromVault; }
+  private bundled: Promise<Bundle> | null = null;
+  /** The built-in rules data, unpacked on first use. */
+  bundle(): Promise<Bundle> {
+    this.bundled ??= (async () => {
+      const bytes = Uint8Array.from(atob(BUNDLE_GZ_B64), (ch) => ch.charCodeAt(0));
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return JSON.parse(await new Response(stream).text()) as Bundle;
+    })();
+    return this.bundled;
+  }
+
+  /** Where links point right now ("auto" resolved against whether the rules notes are in this vault). */
+  linkMode(): LinkMode {
+    const m = this.opts.linkTo;
+    return m === "auto" ? (this.fromVault ? "vault" : "fandom") : m;
+  }
+  linksOn() { return this.linkMode() !== "none"; }
+
+  /** The sheet linker. Note paths come from the built-in wiki index first (that's the mirror's layout), then this vault. */
+  async linker(): Promise<Linker> {
+    const mode = this.linkMode();
+    if (mode === "vault" || mode === "none") return new Linker(mode);
+    const notes = (await this.bundle()).notes;
+    return new Linker(mode, (target) => {
+      const hit = notes[target];
+      if (hit) return { path: hit[0], url: hit[1] };
+      const f = this.app.metadataCache.getFirstLinkpathDest(target, "");
+      if (!f) return null;
+      const src = this.app.metadataCache.getFileCache(f)?.frontmatter?.source as unknown;
+      return { url: typeof src === "string" && src.startsWith("http") ? src : undefined };
+    }, this.opts.mirrorUrl || DEFAULT_MIRROR);
+  }
+  /** The linker, ready for synchronous use once `ensureCompendium` has run (the view calls this per render). */
+  linkerNow: Linker = new Linker("vault");
 
   private conflictAsk: Promise<boolean> | null = null;
   /** Text the builder last wrote to each note, so a view can tell its own saves from outside changes. */
@@ -262,7 +322,7 @@ export default class SwrpgPlugin extends Plugin {
   }
 
   sheetFor(c: Character, rules: Rules) {
-    const opt = { links: this.linksOn(), talentText: this.opts.talentText };
+    const opt = { links: this.linksOn(), linker: this.linkerNow, talentText: this.opts.talentText };
     return isNpc(c) ? { sheet: renderNpcSheet(c, rules, opt), npcLines: npcFrontmatter(c, rules) } : { sheet: renderSheet(c, rules, opt), npcLines: [] };
   }
 
@@ -318,7 +378,9 @@ export default class SwrpgPlugin extends Plugin {
   /** Vault adversary notes (by their adversary_type property) plus any imported Star Wars Adversaries library. */
   async templates(): Promise<Template[]> {
     const out: Template[] = [];
-    const folder = normalizePath(this.opts.adversaryFolder) + "/";
+    const root = this.opts.rulesRoot.trim().replace(/^\/+|\/+$/g, "");
+    const adv = root && !this.opts.adversaryFolder.startsWith(root + "/") ? `${root}/${this.opts.adversaryFolder}` : this.opts.adversaryFolder;
+    const folder = normalizePath(adv) + "/";
     for (const f of this.app.vault.getMarkdownFiles()) {
       if (!f.path.startsWith(folder)) continue;
       const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
@@ -406,8 +468,10 @@ export default class SwrpgPlugin extends Plugin {
     const ix = (await this.rules()).ix;
     const files = this.app.vault.getMarkdownFiles();
     const f = files.find((x) => x.basename === "Memory Cores and Motivators") ?? files.find((x) => x.basename === "Droid Hardware");
-    if (!f) return [];
-    return parseUpgradeNote(await this.app.vault.cachedRead(f), ix, f.basename);
+    if (f) return parseUpgradeNote(await this.app.vault.cachedRead(f), ix, f.basename);
+    const up = (await this.bundle()).upgrades;
+    const name = up["Memory Cores and Motivators"] ? "Memory Cores and Motivators" : "Droid Hardware";
+    return up[name] ? parseUpgradeNote(up[name], ix, name) : [];
   }
 
   async exportSwa(file: TFile) {
@@ -705,8 +769,18 @@ class SwrpgSettingTab extends PluginSettingTab {
       .addText((t) => t.setValue(s.npcFolder).onChange(async (v) => { s.npcFolder = v || "Characters/NPCs"; await this.plugin.saveSettings(); }));
     new Setting(el).setName("Adversary notes folder").setDesc("Notes here with an adversary_type property are offered as templates for new NPCs.")
       .addText((t) => t.setValue(s.adversaryFolder).onChange(async (v) => { s.adversaryFolder = v || "Adversaries & Creatures"; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Link to rules notes").setDesc("Skills, talents, gear and so on link to their wiki notes. Turn off for sheets you'll share outside this vault.")
-      .addToggle((t) => t.setValue(s.links).onChange(async (v) => { s.links = v; await this.plugin.saveSettings(); }));
+    new Setting(el).setName("Link names to").setDesc("Where the skills, talents, gear and dice on a sheet link to. Automatic uses this vault's rules notes when it has them, otherwise the official wiki. Re-save a sheet to update its links.")
+      .addDropdown((d) => d
+        .addOption("auto", `Automatic (now: ${this.plugin.fromVault ? "this vault" : "official wiki"})`)
+        .addOption("vault", "Notes in this vault")
+        .addOption("fandom", "Official wiki (Fandom)")
+        .addOption("mirror", "Wiki mirror")
+        .addOption("none", "Nothing (plain text)")
+        .setValue(s.linkTo).onChange(async (v) => { s.linkTo = v as LinkSetting; await this.plugin.saveSettings(); this.update(); }));
+    if (s.linkTo === "mirror") new Setting(el).setName("Wiki mirror address").setDesc("A Quartz site built from the FFG wiki vault. Pages it doesn't have link to the official wiki instead.")
+      .addText((t) => t.setPlaceholder(DEFAULT_MIRROR).setValue(s.mirrorUrl).onChange(async (v) => { s.mirrorUrl = v.trim() || DEFAULT_MIRROR; await this.plugin.saveSettings(); }));
+    new Setting(el).setName("Dice icons").setDesc("Show a dice or result icon (boost, setback, advantage, triumph…) before links to the wiki's Narrative Dice note, in sheets and every other note, in reading view.")
+      .addToggle((t) => t.setValue(s.diceIcons).onChange(async (v) => { s.diceIcons = v; document.body.toggleClass("lotd-dice-icons", v); await this.plugin.saveSettings(); }));
     new Setting(el).setName("Talent rules text on the sheet").setDesc("Print each talent's full description under its name.")
       .addToggle((t) => t.setValue(s.talentText).onChange(async (v) => { s.talentText = v; await this.plugin.saveSettings(); }));
     new Setting(el).setName("Include homebrew").setDesc("Offer the wiki's community homebrew species, specialisations and gear.")
@@ -739,7 +813,9 @@ class SwrpgSettingTab extends PluginSettingTab {
       for (const l of this.plugin.mergeReport) ul.createEl("li", { text: l });
     }
 
-    new Setting(el).setName("Rules folders").setHeading().setDesc("Where the wiki keeps each kind of note. Defaults match the SWRPG wiki vault.");
+    new Setting(el).setName("Rules folders").setHeading().setDesc("Where the wiki keeps each kind of note. Defaults match the SWRPG wiki vault. With no rules notes in this vault, the builder uses its built-in copy of the wiki's rules.");
+    new Setting(el).setName("Rules notes inside folder").setDesc("If you copied the wiki or GM vault into a folder of a bigger vault, name that folder here (e.g. “Star Wars”). Leave empty when the rules folders sit at the top of the vault.")
+      .addText((t) => t.setPlaceholder("(vault root)").setValue(s.rulesRoot).onChange(async (v) => { s.rulesRoot = v.trim(); await this.plugin.saveSettings(); }));
     for (const key of Object.keys(DEFAULT_FOLDERS) as (keyof FolderSettings)[]) {
       new Setting(el).setName(key).addText((t) => t.setPlaceholder(DEFAULT_FOLDERS[key]).setValue(s.folders[key])
         .onChange(async (v) => { s.folders[key] = v || DEFAULT_FOLDERS[key]; await this.plugin.saveSettings(); }));

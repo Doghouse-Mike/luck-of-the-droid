@@ -1,7 +1,7 @@
 {
   "id": "luck-of-the-droid",
   "name": "Luck of the Droid",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "1.13.0",
   "description": "Build and level Star Wars RPG (Fantasy Flight) characters and NPCs from a rules vault, and write them out as linked Markdown character sheets.",
   "author": "Doghouse-Mike",

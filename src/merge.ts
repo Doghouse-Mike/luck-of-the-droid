@@ -125,3 +125,27 @@ export function mergePacks(base: Compendium, packs: DatasetPack[]): { comp: Comp
 }
 
 export type { PackSpec };
+
+/**
+ * Fill what a vault's rules notes lack from the built-in data: tree connections (`tree_links_*`) and the species
+ * chargen properties only exist in the builder's own vault, so a copy of the plain wiki or GM vault has none.
+ * Only fills gaps; anything the vault states wins. Returns how many entries were filled.
+ */
+export function fillFromBundle(comp: Compendium, bundled: Compendium): number {
+  let n = 0;
+  const specs = new Map(bundled.specs.map((s) => [s.name, s]));
+  for (const s of comp.specs) {
+    const b = specs.get(s.name);
+    if (!s.links && b?.links && b.tree.map((c) => c.talent).join() === s.tree.map((c) => c.talent).join()) { s.links = b.links; n++; }
+  }
+  const species = new Map(bundled.species.map((s) => [s.name, s]));
+  for (const s of comp.species) {
+    const b = species.get(s.name);
+    const bare = !s.freeRanks.length && !s.freeTalents.length && !s.rules.length && s.careerFreeRanks == null && s.specFreeRanks == null;
+    if (b && bare && (b.freeRanks.length || b.freeTalents.length || b.rules.length || b.careerFreeRanks != null || b.specFreeRanks != null)) {
+      Object.assign(s, { freeRanks: b.freeRanks, freeTalents: b.freeTalents, rules: b.rules, careerFreeRanks: b.careerFreeRanks, specFreeRanks: b.specFreeRanks });
+      n++;
+    }
+  }
+  return n;
+}

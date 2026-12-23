@@ -1,6 +1,7 @@
 // Star Wars Adversaries (swa.stoogoff.com) JSON: its database and its "Export" file share one shape,
 // a list of adversaries. Used to copy NPCs from it and to export NPCs back to it.
 import { CHARS, CharKey, Index } from "./compendium";
+import { symbolText } from "./links";
 import { ADVERSARY_TYPES, Character, isNpc, newNpc } from "./model";
 import { itemStats } from "./items";
 import type { Rules } from "./rules";
@@ -41,13 +42,13 @@ export interface SwaAdversary {
 }
 
 const CAP: Record<CharKey, string> = { brawn: "Brawn", agility: "Agility", intellect: "Intellect", cunning: "Cunning", willpower: "Willpower", presence: "Presence" };
-/** SWA dice/symbol codes (":average:", ":triumph:") as words. */
+/** SWA dice/symbol codes (":average:", ":triumph:") as links to the wiki's Narrative Dice note. */
 export const swaText = (s: string) => s.replace(/(?::[a-z0-9-]+:)+/g, (run) => {
   // ":advantage::advantage::threat:" -> "2 *advantage*, *threat*"
-  const words = (run.match(/[a-z0-9-]+/g) ?? []).map((w) => w.replace(/-/g, " "));
+  const words = run.match(/[a-z0-9-]+/g) ?? [];
   const groups: [string, number][] = [];
   for (const w of words) { const last = groups[groups.length - 1]; if (last?.[0] === w) last[1]++; else groups.push([w, 1]); }
-  return groups.map(([w, k]) => `${k > 1 ? `${k} ` : ""}*${w}*`).join(", ");
+  return groups.map(([w, k]) => symbolText(w, k)).join(", ");
 });
 /** "Ranged: Light" -> "Ranged (Light)". */
 const fromSwaSkill = (s: string) => s.replace(/^(.*?):\s*(.+)$/, "$1 ($2)");

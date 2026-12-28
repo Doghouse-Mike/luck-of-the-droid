@@ -14,7 +14,7 @@ import { CharacterView, VIEW_TYPE } from "./view";
 import { exportJson, importAny } from "./io";
 import { exportOggDude } from "./oggdude";
 import { DatasetFile, DatasetPack, parseDataset, unzip } from "./dataset";
-import { fillFromBundle, mergePacks } from "./merge";
+import { fillFromBundle, filterContent, mergePacks } from "./merge";
 
 export interface Settings {
   folders: FolderSettings;
@@ -91,7 +91,8 @@ export default class SwrpgPlugin extends Plugin {
     this.opts = Object.assign({}, DEFAULTS, saved);
     if (saved && saved.linkTo === undefined && saved.links === false) this.opts.linkTo = "none";
     delete this.opts.links;
-    document.body.toggleClass("lotd-dice-icons", this.opts.diceIcons);
+    this.applyDiceIcons();
+    this.registerEvent(this.app.workspace.on("window-open", (win) => win.doc.body.toggleClass("lotd-dice-icons", this.opts.diceIcons)));
     this.opts.folders = { ...DEFAULT_FOLDERS, ...this.opts.folders };
     this.registerView(VIEW_TYPE, (leaf) => new CharacterView(leaf, this));
     this.registerHoverLinkSource(VIEW_TYPE, { display: "Luck of the Droid", defaultMod: false });
@@ -208,7 +209,16 @@ export default class SwrpgPlugin extends Plugin {
     });
   }
 
-  onunload() { document.body.removeClass("lotd-dice-icons"); }
+  onunload() { for (const d of this.windowDocs()) d.body.removeClass("lotd-dice-icons"); }
+
+  /** The main window's document and every popout window's. */
+  private windowDocs(): Set<Document> {
+    const docs = new Set<Document>([this.app.workspace.containerEl.doc]);
+    this.app.workspace.iterateAllLeaves((l) => docs.add(l.view.containerEl.doc));
+    return docs;
+  }
+  /** Dice icons are drawn by the stylesheet when the body carries this class (setting "Dice icons"). */
+  applyDiceIcons() { for (const d of this.windowDocs()) d.body.toggleClass("lotd-dice-icons", this.opts.diceIcons); }
 
   async saveSettings() { await this.saveData(this.opts); this.compendium = null; }
 
@@ -670,20 +680,6 @@ export function download(name: string, text: string, type: string) {
   window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/**
- * Hide homebrew and/or reSpec content from pickers. reSpec specialisations are flagged homebrew in the wiki,
- * so they get their own switch. Talents are never filtered: an imported or older character may own them.
- */
-function filterContent(c: Compendium, homebrew: boolean, respec: boolean): Compendium {
-  const f = <T extends { homebrew: boolean }>(a: T[]) => (homebrew ? a : a.filter((x) => !x.homebrew));
-  return {
-    ...c, species: f(c.species),
-    forcePowers: c.forcePowers.filter((p) => (p.respec ? respec : homebrew || !p.homebrew)),
-    signatures: c.signatures.filter((p) => (p.respec ? respec : homebrew || !p.homebrew)),
-    weapons: f(c.weapons), armour: f(c.armour), gear: f(c.gear), attachments: f(c.attachments),
-    specs: c.specs.filter((s) => (s.respec ? respec : homebrew || !s.homebrew)),
-  };
-}
 
 class ConflictModal extends Modal {
   private resolve: (v: "copy" | "overwrite" | "cancel") => void = () => {};
@@ -780,7 +776,7 @@ class SwrpgSettingTab extends PluginSettingTab {
     if (s.linkTo === "mirror") new Setting(el).setName("Wiki mirror address").setDesc("A Quartz site built from the FFG wiki vault. Pages it doesn't have link to the official wiki instead.")
       .addText((t) => t.setPlaceholder(DEFAULT_MIRROR).setValue(s.mirrorUrl).onChange(async (v) => { s.mirrorUrl = v.trim() || DEFAULT_MIRROR; await this.plugin.saveSettings(); }));
     new Setting(el).setName("Dice icons").setDesc("Show a dice or result icon (boost, setback, advantage, triumph…) before links to the wiki's Narrative Dice note, in sheets and every other note, in reading view.")
-      .addToggle((t) => t.setValue(s.diceIcons).onChange(async (v) => { s.diceIcons = v; document.body.toggleClass("lotd-dice-icons", v); await this.plugin.saveSettings(); }));
+      .addToggle((t) => t.setValue(s.diceIcons).onChange(async (v) => { s.diceIcons = v; this.plugin.applyDiceIcons(); await this.plugin.saveSettings(); }));
     new Setting(el).setName("Talent rules text on the sheet").setDesc("Print each talent's full description under its name.")
       .addToggle((t) => t.setValue(s.talentText).onChange(async (v) => { s.talentText = v; await this.plugin.saveSettings(); }));
     new Setting(el).setName("Include homebrew").setDesc("Offer the wiki's community homebrew species, specialisations and gear.")

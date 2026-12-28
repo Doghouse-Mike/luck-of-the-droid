@@ -149,3 +149,18 @@ export function fillFromBundle(comp: Compendium, bundled: Compendium): number {
   }
   return n;
 }
+
+/**
+ * Hide homebrew and/or reSpec content from pickers. reSpec specialisations are flagged homebrew in the wiki,
+ * so they get their own switch. Talents are never filtered: an imported or older character may own them.
+ */
+export function filterContent(c: Compendium, homebrew: boolean, respec: boolean): Compendium {
+  const f = <T extends { homebrew: boolean }>(a: T[]) => (homebrew ? a : a.filter((x) => !x.homebrew));
+  return {
+    ...c, species: f(c.species),
+    forcePowers: c.forcePowers.filter((p) => (p.respec ? respec : homebrew || !p.homebrew)),
+    signatures: c.signatures.filter((p) => (p.respec ? respec : homebrew || !p.homebrew)),
+    weapons: f(c.weapons), armour: f(c.armour), gear: f(c.gear), attachments: f(c.attachments),
+    specs: c.specs.filter((s) => (s.respec ? respec : homebrew || !s.homebrew)),
+  };
+}

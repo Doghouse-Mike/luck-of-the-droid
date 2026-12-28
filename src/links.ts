@@ -26,7 +26,7 @@ export function fandomUrl(target: string): string {
   return FANDOM + encodeURIComponent(title.replace(/ /g, "_")).replace(/%3A/g, ":").replace(/%2F/g, "/");
 }
 
-const escUrl = (u: string) => u.replace(/ /g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29");
+const escUrl = (u: string) => u.replace(/ /g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/"/g, "%22").replace(/</g, "%3C").replace(/>/g, "%3E");
 
 export class Linker {
   constructor(readonly mode: LinkMode, private resolve: Resolver = () => null, private mirror = DEFAULT_MIRROR) {
@@ -38,7 +38,9 @@ export class Linker {
 
   /** Web address for a link target ("Note" or "Note#Heading"), or null in vault/none mode. */
   url(target: string): string | null {
-    const [note, heading] = target.split("#", 2);
+    const [path, heading] = target.split("#", 2);
+    // Links may carry a vault folder ("Adversaries & Creatures/X"); online, only the page name counts.
+    const note = path.split("/").pop()!;
     if (this.mode === "fandom") {
       const ref = this.resolve(note);
       const base = ref?.url ?? fandomUrl(note);

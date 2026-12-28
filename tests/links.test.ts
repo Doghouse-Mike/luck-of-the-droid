@@ -75,3 +75,9 @@ test("a plain wiki copy gets tree links and species chargen data from the bundle
   assert.equal(JSON.stringify(spec.links), wantLinks);
   assert.equal(droid.careerFreeRanks, wantCareer);
 });
+
+test("links with a vault folder use just the page name online", () => {
+  assert.equal(new Linker("fandom", resolve).url("Adversaries & Creatures/B1-series Battle Droid"), "https://star-wars-rpg-ffg.fandom.com/wiki/B1-series_Battle_Droid");
+  assert.match(new Linker("mirror", resolve).url("Adversaries & Creatures/B1-series Battle Droid")!, /swrpg-wiki\/adversaries--and--creatures\/b1-series-battle-droid$/);
+  assert.match(new Linker("fandom", resolve).link("'Subduer-9' Riot Blaster", "Subduer"), /%22Subduer-9%22/);
+});

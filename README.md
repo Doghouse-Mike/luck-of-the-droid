@@ -20,8 +20,8 @@ with the plugin enabled, its data, and example characters and NPCs.
 ## Better with the GM Vault
 
 On its own, the plugin has the rules it needs to build characters: every species, career, specialisation,
-talent, Force power, signature ability and item, with talent tree connections. Its sheets link to the wiki on
-the web.
+talent, Force power, signature ability and item, with talent tree connections and the Force power and signature
+ability trees. Its sheets link to the wiki on the web.
 
 Put the rules notes in your vault and it gets a lot more useful:
 
@@ -408,7 +408,20 @@ npm install
 npm test          # runs against ~/Documents/Star Wars RPG (FFG) Wiki (or $SWRPG_VAULT); OGG_SAMPLES=<dir> adds real-file import tests
 npm run build     # main.js
 npx tsx tools/build-bundle.ts <swrpgchargen-vault> <FFG wiki vault>   # refresh the built-in rules data
+npx tsx tools/check-links.ts <swrpgchargen-vault>                      # every sheet link, checked online
 ```
+
+Tests:
+
+- `npm test` covers the rules (XP costs, dice pools, derived stats, talent tree paths, creation caps, free
+  ranks, Force rating, droids, armour), imports and exports, link modes and the built-in data. With the
+  [chargen vault](https://github.com/Doghouse-Mike/swrpgchargen-vault) at `~/Work/swrpgchargen-vault` (or
+  `$SWRPG_CHARGEN_VAULT`), it also re-renders every example character from the vault's notes and from the built-in
+  data, and checks both match the saved sheets.
+- `tools/check-links.ts` renders every example sheet with each link setting and checks each page exists, on the
+  official wiki (through its API) and on the mirror.
+- [`tools/in-app/`](tools/in-app/README.md) drives a real Obsidian on desktop and on an Android emulator:
+  behaviour, layout, and five themes in light and dark.
 
 `tools/build-bundle.ts` writes `src/bundled-data.ts`: the compendium built from the chargen vault's rules notes,
 an index of the wiki's pages (for links to the wiki online or its mirror) and the droid upgrade notes, gzipped.

@@ -39,7 +39,7 @@ export class CharacterView extends ItemView {
 
   constructor(leaf: WorkspaceLeaf, private plugin: SwrpgPlugin) { super(leaf); }
   getViewType() { return VIEW_TYPE; }
-  getDisplayText() { return this.c ? `⚔ ${this.c.name}` : "SWRPG character"; }
+  getDisplayText() { return this.c ? `⚔ ${this.c.name}` : "Luck of the Droid"; }
   getIcon() { return "swords"; }
   getState() { return { file: this.file?.path ?? null }; }
 
@@ -56,6 +56,9 @@ export class CharacterView extends ItemView {
     this.dirty = false;
     this.rules = await this.plugin.rules();
     this.render();
+    // The pane title was drawn before the character loaded; ask Obsidian to redraw it (not in the public API).
+    (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+    this.containerEl.querySelector(".view-header-title")?.setText(this.getDisplayText());
   }
 
   async onOpen() {
@@ -542,7 +545,7 @@ export class CharacterView extends ItemView {
     // One table with fixed columns, so the three groups line up.
     const t = el.createEl("table", { cls: "swrpg-skills" });
     const cols = t.createEl("colgroup");
-    for (const w of ["34%", "9%", "14%", "14%", "7%", "7%", "15%"]) cols.createEl("col").style.width = w;
+    ["34%", "9%", "14%", "14%", "7%", "7%", "15%"].forEach((w, i) => { const col = cols.createEl("col", { cls: `swrpg-col-${i + 1}` }); col.style.width = w; });
     const h = t.createEl("thead").createEl("tr");
     for (const x of ["Skill", "Career", "Free", "Bought", "Rank", "Next", "Dice"]) h.createEl("th", { text: x });
     const body = t.createEl("tbody");

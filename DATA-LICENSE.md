@@ -11,6 +11,10 @@ licence of the code.
   and then to this data file. Talent tree connections and species starting rules were added
   ([swrpgchargen-vault](https://github.com/Doghouse-Mike/swrpgchargen-vault)); those additions are released under
   the same licence. Each entry's wiki page is linked from the sheets the plugin writes.
+- **Force power and signature ability trees** (which boxes exist, their costs and how they join) come from the
+  community's official-content OggDude dataset by
+  [Septaris](https://github.com/Septaris/OggDudes-Custom-Dataset-SW), which carries no licence of its own; they are
+  included with credit. The game rules are © Fantasy Flight Games / Edge Studio.
 - **Memory Cores and Motivators** droid options are by Matope, from the
   [SWRPG Community forum](https://forum.swrpgcommunity.com/t/memory-cores-and-motivators-a-book-for-droids/34),
   included with credit as community homebrew.

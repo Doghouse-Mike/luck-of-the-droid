@@ -11,12 +11,13 @@
 .swrpg .swrpg-stat-label { font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .swrpg .swrpg-stat.is-xp { background: color-mix(in srgb, var(--interactive-accent) 22%, var(--background-secondary)); }
 .swrpg .swrpg-stat.is-bad { background: color-mix(in srgb, var(--text-error) 28%, var(--background-secondary)); }
+.swrpg .swrpg-stat.is-xp .swrpg-stat-label, .swrpg .swrpg-stat.is-bad .swrpg-stat-label { color: var(--text-normal); }
 
 .swrpg .swrpg-warnings { margin: 8px 0; padding: 6px 10px; border-radius: var(--radius-s); background: color-mix(in srgb, var(--text-warning) 12%, transparent); }
 .swrpg .swrpg-warnings summary { cursor: pointer; font-weight: 600; }
 
 .swrpg .swrpg-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 10px 0; border-bottom: 1px solid var(--background-modifier-border); }
-.swrpg .swrpg-tabs button { border-radius: var(--radius-s) var(--radius-s) 0 0; box-shadow: none; background: transparent; }
+.swrpg .swrpg-tabs button { border-radius: var(--radius-s) var(--radius-s) 0 0; box-shadow: none; background: transparent; color: var(--text-normal); }
 .swrpg .swrpg-tabs button.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
 
 .swrpg .swrpg-field { margin: 8px 0; display: flex; flex-direction: column; gap: 3px; }
@@ -52,12 +53,16 @@
 .swrpg .swrpg-spec { margin: 18px 0; }
 .swrpg .swrpg-spec-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .swrpg .swrpg-spec-head h3 { margin: 0; }
-.swrpg .swrpg-tree { display: grid; grid-template-columns: 1fr 14px 1fr 14px 1fr 14px 1fr; grid-auto-rows: auto; margin-top: 8px; }
+.swrpg { container-type: inline-size; }
+.swrpg .swrpg-tree { display: grid; grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr); grid-auto-rows: auto; margin-top: 8px; }
+.swrpg .swrpg-tree > * { min-width: 0; overflow-wrap: anywhere; }
 .swrpg .swrpg-talent { min-height: 64px; padding: 6px 8px; border-radius: var(--radius-m); border: 1px solid var(--background-modifier-border); cursor: pointer; background: var(--background-primary-alt); transition: background .12s; }
 .swrpg .swrpg-talent:hover { border-color: var(--interactive-accent); }
 .swrpg .swrpg-talent.is-owned { background: color-mix(in srgb, var(--interactive-accent) 30%, var(--background-primary-alt)); border-color: var(--interactive-accent); }
+/* On the accent-tinted box, accent-coloured link text can vanish (Blue Topaz dark): use the normal text colour. */
+.swrpg .swrpg-talent.is-owned .swrpg-talent-name, .swrpg .swrpg-talent.is-owned .swrpg-talent-name a { color: var(--text-normal); }
 .swrpg .swrpg-talent.is-locked { opacity: .45; }
-.swrpg .swrpg-talent-top { display: flex; gap: 6px; justify-content: space-between; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.swrpg .swrpg-talent-top { display: flex; gap: 6px; justify-content: space-between; font-size: var(--font-ui-smaller); color: color-mix(in srgb, var(--text-normal) 85%, transparent); }
 .swrpg .swrpg-talent-cost { font-weight: 700; }
 .swrpg .swrpg-talent-name { font-weight: 600; margin-top: 2px; }
 .swrpg .swrpg-talent select { margin-top: 4px; font-size: var(--font-ui-smaller); height: auto; }
@@ -139,3 +144,29 @@ body.lotd-dice-icons :is(a.internal-link[data-href^="Narrative Dice#Triumph"], a
 body.lotd-dice-icons :is(a.internal-link[data-href^="Narrative Dice#Failure"], a[href*="/Narrative_Dice#Failure"], a[href*="narrative-dice#failure"])::before { background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M3 1.5 8 6.5 13 1.5 14.5 3 9.5 8l5 5-1.5 1.5-5-5-5 5L1.5 13l5-5-5-5Z%22 fill=%22black%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E") no-repeat center / contain; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M3 1.5 8 6.5 13 1.5 14.5 3 9.5 8l5 5-1.5 1.5-5-5-5 5L1.5 13l5-5-5-5Z%22 fill=%22black%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E") no-repeat center / contain; }
 body.lotd-dice-icons :is(a.internal-link[data-href^="Narrative Dice#Threat"], a[href*="/Narrative_Dice#Threat"], a[href*="narrative-dice#threat"])::before { background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M2 7 8 13l6-6-1.8-1.8L8 9.4 3.8 5.2Z M2 2l6 6 6-6L12.2.2 8 4.4 3.8.2Z%22 fill=%22black%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E") no-repeat center / contain; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M2 7 8 13l6-6-1.8-1.8L8 9.4 3.8 5.2Z M2 2l6 6 6-6L12.2.2 8 4.4 3.8.2Z%22 fill=%22black%22 fill-rule=%22evenodd%22/%3E%3C/svg%3E") no-repeat center / contain; }
 body.lotd-dice-icons :is(a.internal-link[data-href^="Narrative Dice#Despair"], a[href*="/Narrative_Dice#Despair"], a[href*="narrative-dice#despair"])::before { background: #c4352b; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227.2%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.4%22/%3E%3Cg transform=%22translate%283.2 3.2%29 scale%28.6%29%22%3E%3Cpath d=%22M3 1.5 8 6.5 13 1.5 14.5 3 9.5 8l5 5-1.5 1.5-5-5-5 5L1.5 13l5-5-5-5Z%22 fill=%22black%22/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227.2%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.4%22/%3E%3Cg transform=%22translate%283.2 3.2%29 scale%28.6%29%22%3E%3Cpath d=%22M3 1.5 8 6.5 13 1.5 14.5 3 9.5 8l5 5-1.5 1.5-5-5-5 5L1.5 13l5-5-5-5Z%22 fill=%22black%22/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain; }
+
+/* ---------- Narrow panes (phones, split panes): compact talent and power trees ---------- */
+@container (max-width: 520px) {
+  .swrpg .swrpg-tree { grid-template-columns: minmax(0, 1fr) 6px minmax(0, 1fr) 6px minmax(0, 1fr) 6px minmax(0, 1fr); }
+  .swrpg .swrpg-talent { min-height: 0; padding: 4px 5px; font-size: var(--font-ui-smaller); }
+  .swrpg .swrpg-talent-top { font-size: 0.85em; gap: 2px; }
+  .swrpg .swrpg-talent-act { display: none; }
+  .swrpg .swrpg-talent-name { hyphens: auto; line-height: 1.2; }
+  .swrpg .swrpg-talent .external-link { background-image: none; padding-right: 0; }
+  .swrpg .swrpg-talent select { max-width: 100%; }
+  /* Skills table: drop the "next cost" column, shrink the steppers, let dice wrap. */
+  .swrpg table.swrpg-skills col.swrpg-col-1 { width: 36% !important; }
+  .swrpg table.swrpg-skills col.swrpg-col-2 { width: 7% !important; }
+  .swrpg table.swrpg-skills col.swrpg-col-3, .swrpg table.swrpg-skills col.swrpg-col-4 { width: 19% !important; }
+  .swrpg table.swrpg-skills col.swrpg-col-5 { width: 6% !important; }
+  .swrpg table.swrpg-skills col.swrpg-col-6 { width: 0 !important; }
+  .swrpg table.swrpg-skills col.swrpg-col-7 { width: 13% !important; }
+  .swrpg table.swrpg-skills tr > :nth-child(6) { padding: 0; font-size: 0; overflow: hidden; }
+  .swrpg table.swrpg-skills td { padding-left: 1px; padding-right: 1px; }
+  .swrpg table.swrpg-skills td:first-child .swrpg-muted { display: none; }
+  .swrpg table.swrpg-skills .external-link { background-image: none; padding-right: 0; }
+  .swrpg table.swrpg-skills td:last-child { white-space: normal; line-height: 1; font-size: 0.8em; }
+  .swrpg table.swrpg-skills .swrpg-stepper { gap: 0; }
+  .swrpg table.swrpg-skills .swrpg-stepper button { width: 20px; height: 22px; min-width: 0; }
+  .swrpg table.swrpg-skills .swrpg-stepper-value { min-width: 12px; }
+}

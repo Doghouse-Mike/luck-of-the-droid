@@ -9,6 +9,8 @@ export const CREATION_SKILL_CAP = 2;
 export const SKILL_CAP = 5;
 export const CREATION_CHAR_CAP = 5;
 export const CHAR_CAP = 6;
+/** Core rules: melee and ranged defence never exceed 4. */
+export const DEFENCE_CAP = 4;
 
 export const talentRow = (cell: number) => Math.floor(cell / 4);
 export const talentCost = (cell: number) => 5 * (talentRow(cell) + 1);
@@ -180,6 +182,7 @@ export class Rules {
     const br = this.char(c, "brawn"), wil = this.char(c, "willpower");
     const sp = this.species(c);
     const r = (t: string) => this.ranksOf(c, t);
+    // Carried armour counts as worn. The rules allow only one suit at a time; warnings() flags more than one.
     const worn = c.inventory.filter((i) => i.kind === "armour" && i.equipped).map((i) => itemStats(i, this.ix));
     const armourSoak = worn.reduce((a, x) => a + x.soak, 0);
     const armourDef = worn.reduce((m, x) => Math.max(m, x.defense), 0);
@@ -208,11 +211,11 @@ export class Rules {
       wounds: (sp?.wound ?? 10) + br + 2 * r("Toughened talent") + c.bonuses.wounds,
       strain: (sp?.strain ?? 10) + wil + r("Grit talent") + c.bonuses.strain,
       soak: br + armourSoak + r("Enduring talent") + c.bonuses.soak,
-      defMelee: armourDef + r("Defensive talent") + c.bonuses.defMelee,
-      defRanged: armourDef + r("Defensive talent") + c.bonuses.defRanged,
+      defMelee: Math.min(DEFENCE_CAP, armourDef + r("Defensive talent") + c.bonuses.defMelee),
+      defRanged: Math.min(DEFENCE_CAP, armourDef + r("Defensive talent") + c.bonuses.defRanged),
       encumbrance: enc,
       encThreshold: 5 + br,
-      forceRating: Math.max(c.forceRatingBase, c.specs.some((e) => this.ix.spec.get(e.name)?.grantsForce) ? 1 : 0) + r("Force Rating talent"),
+      forceRating: Math.max(c.forceRatingBase, this.career(c)?.grantsForce || c.specs.some((e) => this.ix.spec.get(e.name)?.grantsForce) ? 1 : 0) + r("Force Rating talent"),
       obligation: c.obligations.reduce((a, o) => a + o.value, 0),
       duty: c.duties.reduce((a, o) => a + o.value, 0),
     };
@@ -296,6 +299,9 @@ export class Rules {
       if (used > cap) w.push(`${i.name}: attachments use ${used} hard points, it has ${cap}.`);
     }
     const fr = this.derived(c).forceRating;
+    const armour = c.inventory.filter((i) => i.kind === "armour" && i.equipped);
+    if (armour.length > 1) w.push(`${armour.length} suits of armour are carried; the rules allow only one worn at a time, but the soak and defence shown add them all up.`);
+    if (/droid/i.test(c.species) && (fr > 0 || c.powers.length)) w.push("Droids can't become Force-sensitive or have a Force rating (Mechanical Being).");
     for (const p of c.powers) {
       const t = this.powerTree(p.kind, p.name);
       if (!t) { w.push(`${p.name}: no tree data any more (dataset removed?).`); continue; }

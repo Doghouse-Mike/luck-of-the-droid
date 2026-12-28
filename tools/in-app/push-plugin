@@ -1,0 +1,5 @@
+#!/bin/bash
+# Copy the plugin build into the emulator's test vault and reload it.
+A=${ADB:-$HOME/Android/Sdk/platform-tools/adb}; D="/sdcard/Documents/${MOBILE_VAULT:-LotD Mobile Test}/.obsidian/plugins/luck-of-the-droid"
+for f in main.js manifest.json styles.css; do $A push "$(dirname "$0")/../../$f" "$D/$f" >/dev/null; done
+node "$(dirname "$0")/cdp.mjs" 'await app.plugins.disablePlugin("luck-of-the-droid"); await app.plugins.enablePlugin("luck-of-the-droid"); return "reloaded " + app.plugins.manifests["luck-of-the-droid"].version'

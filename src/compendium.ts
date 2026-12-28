@@ -25,7 +25,11 @@ export interface Species {
 }
 /** Set on entries that came only from an imported OggDude dataset (no vault note to link to). */
 export interface FromDataset { fromDataset?: string; }
-export interface Career extends FromDataset { name: string; note: string; skills: string[]; specs: string[]; signatures: string[]; books: string[]; }
+export interface Career extends FromDataset {
+  name: string; note: string; skills: string[]; specs: string[]; signatures: string[]; books: string[];
+  /** Force and Destiny careers: "begins play with a Force rating of 1". */
+  grantsForce?: boolean;
+}
 export interface TreeCell { talent: string; label: string; }
 export interface Spec extends FromDataset {
   name: string; careers: string[]; universal: boolean; bonusSkills: string[];
@@ -231,6 +235,7 @@ export function buildCompendium(files: SourceFile[], folders: FolderSettings = D
         specs: links(specBlock).map((l) => l.target),
         signatures: links(sigBlock).map((l) => l.target),
         books: categoryNames(n.fm).filter((c) => c !== "Careers"),
+        grantsForce: /begins? play with a Force rating of 1/i.test(n.body) || undefined,
       };
     });
   const careerByName = new Map(careers.map((c) => [c.name, c]));

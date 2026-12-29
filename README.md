@@ -371,6 +371,16 @@ python3 -I tools/keymap.py  <OggDude DataCustom> "<vault>" src/oggdude-keys.json
   - Items without an OggDude key are left out. The export lists everything that was left out.
 - **Not yet tested**: whether RPG Sessions accepts the builder's XML.
 
+## Privacy and network use
+
+- **No network requests.** The plugin doesn't fetch anything, and has no telemetry, ads or accounts. The rules data
+  is built in or read from your vault.
+- **Links** on sheets can point to the official wiki or a wiki mirror (see *Link names to* in the settings). They
+  only open in your browser when you click them. A portrait given as a web address is shown by Obsidian like any
+  other image link.
+- **Files outside the vault** are only read when you pick them yourself: a portrait from disk, a character or
+  dataset to import. Exports are saved in the vault or downloaded, as you choose.
+
 ## Licence
 
 The code is MIT, see [LICENSE](LICENSE). The built-in rules data (`src/bundled-data.ts`, inside `main.js`) is

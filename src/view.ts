@@ -310,7 +310,7 @@ export class CharacterView extends ItemView {
       : "Set ranks directly — adversaries don't pay XP." });
     const t = el.createEl("table", { cls: "swrpg-skills" });
     const cg = t.createEl("colgroup");
-    for (const w of ["auto", "4em", "9em", "8em"]) cg.createEl("col").style.width = w;
+    for (let i = 1; i <= 4; i++) cg.createEl("col", { cls: `swrpg-npccol-${i}` });
     for (const type of ["General", "Combat", "Knowledge"] as const) {
       const gr = t.createEl("tr", { cls: "swrpg-skill-group" });
       gr.createEl("th", { text: `${type} skills`, attr: { colspan: "4" } });
@@ -545,7 +545,7 @@ export class CharacterView extends ItemView {
     // One table with fixed columns, so the three groups line up.
     const t = el.createEl("table", { cls: "swrpg-skills" });
     const cols = t.createEl("colgroup");
-    ["34%", "9%", "14%", "14%", "7%", "7%", "15%"].forEach((w, i) => { const col = cols.createEl("col", { cls: `swrpg-col-${i + 1}` }); col.style.width = w; });
+    for (let i = 1; i <= 7; i++) cols.createEl("col", { cls: `swrpg-col-${i}` });
     const h = t.createEl("thead").createEl("tr");
     for (const x of ["Skill", "Career", "Free", "Bought", "Rank", "Next", "Dice"]) h.createEl("th", { text: x });
     const body = t.createEl("tbody");
@@ -653,7 +653,7 @@ export class CharacterView extends ItemView {
         const owned = e.talents.includes(i);
         const reachable = r.reachable(sp, e.talents, i);
         const box = grid.createDiv({ cls: `swrpg-talent ${owned ? "is-owned" : reachable ? "is-open" : "is-locked"}` });
-        box.style.gridRow = String(row * 2 + 1); box.style.gridColumn = String(col * 2 + 1);
+        box.setCssStyles({ gridRow: String(row * 2 + 1), gridColumn: String(col * 2 + 1) });
         const top = box.createDiv({ cls: "swrpg-talent-top" });
         top.createSpan({ text: `${talentCost(i)}`, cls: "swrpg-talent-cost" });
         if (t?.activation) top.createSpan({ text: t.activation.replace(/^Active \((.*)\)$/, "$1"), cls: "swrpg-talent-act" });
@@ -689,7 +689,7 @@ export class CharacterView extends ItemView {
   }
   private connector(grid: HTMLElement, row: number, col: number, dir: "h" | "v", joined: boolean | null, lit: boolean) {
     const k = grid.createDiv({ cls: `swrpg-link swrpg-link-${dir} ${joined === null ? "is-unknown" : joined ? "is-joined" : "is-gap"} ${lit && joined !== false ? "is-lit" : ""}` });
-    k.style.gridRow = String(row); k.style.gridColumn = String(col);
+    k.setCssStyles({ gridRow: String(row), gridColumn: String(col) });
   }
 
   private force(el: HTMLElement, c: Character, r: Rules) {
@@ -805,8 +805,7 @@ export class CharacterView extends ItemView {
       const owned = p.nodes.includes(id);
       const ok = buyable(t, p.nodes, n);
       const box = grid.createDiv({ cls: `swrpg-talent swrpg-power ${owned ? "is-owned" : ok ? "is-open" : "is-locked"}` });
-      box.style.gridRow = String(n.row * 2 + 1);
-      box.style.gridColumn = `${n.col * 2 + 1} / span ${n.span * 2 - 1}`;
+      box.setCssStyles({ gridRow: String(n.row * 2 + 1), gridColumn: `${n.col * 2 + 1} / span ${n.span * 2 - 1}` });
       const top = box.createDiv({ cls: "swrpg-talent-top" });
       top.createSpan({ text: `${n.cost}`, cls: "swrpg-talent-cost" });
       box.createDiv({ cls: "swrpg-talent-name", text: n.name });

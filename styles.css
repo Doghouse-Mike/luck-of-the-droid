@@ -35,6 +35,15 @@
 .swrpg .swrpg-chip { display: inline-flex; gap: 3px; align-items: center; padding: 1px 6px; margin: 1px; border-radius: 10px; background: var(--background-secondary); font-size: var(--font-ui-smaller); }
 .swrpg .swrpg-chip button { padding: 0 4px; height: auto; box-shadow: none; background: transparent; }
 .swrpg .swrpg-inline-warn { margin: -4px 0 8px; font-size: var(--font-ui-small); color: var(--text-warning); }
+/* Column widths: skills table (characters) and NPC skills table. */
+.swrpg table.swrpg-skills col.swrpg-col-1 { width: 34%; }
+.swrpg table.swrpg-skills col.swrpg-col-2 { width: 9%; }
+.swrpg table.swrpg-skills col.swrpg-col-3, .swrpg table.swrpg-skills col.swrpg-col-4 { width: 14%; }
+.swrpg table.swrpg-skills col.swrpg-col-5, .swrpg table.swrpg-skills col.swrpg-col-6 { width: 7%; }
+.swrpg table.swrpg-skills col.swrpg-col-7 { width: 15%; }
+.swrpg table.swrpg-skills col.swrpg-npccol-2 { width: 4em; }
+.swrpg table.swrpg-skills col.swrpg-npccol-3 { width: 9em; }
+.swrpg table.swrpg-skills col.swrpg-npccol-4 { width: 8em; }
 .swrpg .swrpg-badge { margin-left: 6px; padding: 1px 6px; border-radius: 8px; font-size: var(--font-ui-smaller); background: color-mix(in srgb, var(--text-warning) 20%, transparent); }
 
 .swrpg .swrpg-stepper { display: inline-flex; align-items: center; gap: 2px; }
@@ -156,12 +165,12 @@ body.lotd-dice-icons :is(a.internal-link[data-href^="Narrative Dice#Despair"], a
   .swrpg .swrpg-talent .external-link { background-image: none; padding-right: 0; }
   .swrpg .swrpg-talent select { max-width: 100%; }
   /* Skills table: drop the "next cost" column, shrink the steppers, let dice wrap. */
-  .swrpg table.swrpg-skills col.swrpg-col-1 { width: 36% !important; }
-  .swrpg table.swrpg-skills col.swrpg-col-2 { width: 7% !important; }
-  .swrpg table.swrpg-skills col.swrpg-col-3, .swrpg table.swrpg-skills col.swrpg-col-4 { width: 19% !important; }
-  .swrpg table.swrpg-skills col.swrpg-col-5 { width: 6% !important; }
-  .swrpg table.swrpg-skills col.swrpg-col-6 { width: 0 !important; }
-  .swrpg table.swrpg-skills col.swrpg-col-7 { width: 13% !important; }
+  .swrpg table.swrpg-skills col.swrpg-col-1 { width: 36%; }
+  .swrpg table.swrpg-skills col.swrpg-col-2 { width: 7%; }
+  .swrpg table.swrpg-skills col.swrpg-col-3, .swrpg table.swrpg-skills col.swrpg-col-4 { width: 19%; }
+  .swrpg table.swrpg-skills col.swrpg-col-5 { width: 6%; }
+  .swrpg table.swrpg-skills col.swrpg-col-6 { width: 0; }
+  .swrpg table.swrpg-skills col.swrpg-col-7 { width: 13%; }
   .swrpg table.swrpg-skills tr > :nth-child(6) { padding: 0; font-size: 0; overflow: hidden; }
   .swrpg table.swrpg-skills td { padding-left: 1px; padding-right: 1px; }
   .swrpg table.swrpg-skills td:first-child .swrpg-muted { display: none; }

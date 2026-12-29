@@ -416,11 +416,15 @@ I'll blow it on some combination of bike parts, nerd things, cameras, and music 
 
 ```
 npm install
-npm test          # runs against ~/Documents/Star Wars RPG (FFG) Wiki (or $SWRPG_VAULT); OGG_SAMPLES=<dir> adds real-file import tests
+npm test          # wiki vault: $SWRPG_VAULT or ~/Documents/Star Wars RPG (FFG) Wiki; test vault: $SWRPG_CHARGEN_VAULT or ~/Work/swrpgchargen-vault; OGG_SAMPLES=<dir> adds real-file import tests
 npm run build     # main.js
 npx tsx tools/build-bundle.ts <swrpgchargen-vault> <FFG wiki vault>   # refresh the built-in rules data
 npx tsx tools/check-links.ts <swrpgchargen-vault>                      # every sheet link, checked online
 ```
+
+GitHub Actions runs the same lint, tests and build on every push, and weekly (`.github/workflows/test.yml`),
+against fresh checkouts of the public SWRPG-Obsidian-Vault and swrpgchargen-vault repos. Tests that need private
+files (OggDude zips and exports, a Star Wars Adversaries download) are skipped there.
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a version tag is pushed: bump
 `manifest.json`, `package.json` and `versions.json`, commit, then `git tag -a 1.2.3 -m "release notes"` and

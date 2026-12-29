@@ -1,0 +1,39 @@
+# Lint, test and build on every push and pull request, and weekly so changes to the wiki vaults
+# (refreshed by the vault updater) that break the rules data show up even when the plugin hasn't changed.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/checkout@v7
+        with:
+          repository: Doghouse-Mike/SWRPG-Obsidian-Vault
+          path: vaults/wiki
+      - uses: actions/checkout@v7
+        with:
+          repository: Doghouse-Mike/swrpgchargen-vault
+          path: vaults/chargen
+      - run: npx eslint src
+      - run: npm test
+        env:
+          SWRPG_VAULT: vaults/wiki
+          SWRPG_CHARGEN_VAULT: vaults/chargen
+      - run: npm run build

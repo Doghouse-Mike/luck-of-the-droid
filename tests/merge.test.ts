@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { buildCompendium } from "../src/compendium";
 import { mergePacks, splitName } from "../src/merge";
 import type { DatasetPack } from "../src/dataset";
-import { readVault } from "./vaultfiles";
+import { chargenPacks, readVault } from "./vaultfiles";
 
 test("splitName", () => {
   assert.deepEqual(splitName("Advocate (reSpecialized) 1.12"), { base: "Advocate", respec: true, version: 1.12 });
@@ -12,7 +12,9 @@ test("splitName", () => {
   assert.deepEqual(splitName("Blockade Runner 1.12"), { base: "Blockade Runner", respec: false, version: 1.12 });
 });
 
-const packs = ["build-tests/packs/official.json", "build-tests/packs/respec.json", "build-tests/packs/fires.json"].filter(existsSync).map((p) => JSON.parse(readFileSync(p, "utf8")) as DatasetPack);
+// Packs built by dataset.test from local OggDude zips, or else the datasets saved as notes in swrpgchargen-vault (CI).
+const built = ["build-tests/packs/official.json", "build-tests/packs/respec.json", "build-tests/packs/fires.json"].filter(existsSync).map((p) => JSON.parse(readFileSync(p, "utf8")) as DatasetPack);
+const packs = built.length >= 2 ? built : chargenPacks();
 test("merge packs into the vault data", { skip: packs.length < 2 }, () => {
   const base = buildCompendium(readVault());
   const { comp, report } = mergePacks(base, packs);

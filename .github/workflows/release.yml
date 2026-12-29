@@ -22,10 +22,22 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # The rules and regression tests run against the public wiki and test vaults.
+      - uses: actions/checkout@v7
+        with:
+          repository: Doghouse-Mike/SWRPG-Obsidian-Vault
+          path: vaults/wiki
+      - uses: actions/checkout@v7
+        with:
+          repository: Doghouse-Mike/swrpgchargen-vault
+          path: vaults/chargen
       - name: Tag matches manifest version
         run: test "$(node -p "require('./manifest.json').version")" = "$GITHUB_REF_NAME"
       - run: npx eslint src
       - run: npm test
+        env:
+          SWRPG_VAULT: vaults/wiki
+          SWRPG_CHARGEN_VAULT: vaults/chargen
       - run: npm run build
       - uses: actions/attest-build-provenance@v4
         with:

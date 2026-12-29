@@ -27,7 +27,7 @@ export interface SwaAdversary {
   name: string;
   type: string;
   characteristics: Record<string, number>;
-  derived: { soak?: number; wounds?: number; strain?: number; defence?: [number, number] | number[] };
+  derived: { soak?: number; wounds?: number; strain?: number; defence?: number[] };
   /** Rival/nemesis: skill -> rank. Minion: a list of group skills. */
   skills?: Record<string, number> | string[];
   talents?: (string | SwaAbility)[];

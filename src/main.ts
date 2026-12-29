@@ -1,4 +1,4 @@
-import { App, FuzzySuggestModal, Menu, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, SettingGroupItem, TFile, normalizePath } from "obsidian";
+import { App, FuzzySuggestModal, Menu, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, SettingGroupItem, TFile, Vault, normalizePath } from "obsidian";
 import { destructive } from "./ui";
 import { BUNDLE_GZ_B64 } from "./bundled-data";
 import { DEFAULT_MIRROR, LinkMode, Linker } from "./links";
@@ -229,7 +229,7 @@ export default class SwrpgPlugin extends Plugin {
         const root = this.opts.rulesRoot.trim().replace(/^\/+|\/+$/g, "");
         const ruleFolders = Object.fromEntries(Object.entries(this.opts.folders).map(([k, f]) => [k, root ? `${root}/${f}` : f])) as unknown as FolderSettings;
         const folders = (Object.values(ruleFolders) as string[]).map((f) => f.replace(/\/$/, "") + "/");
-        const files = this.app.vault.getMarkdownFiles().filter((f) => folders.some((d) => f.path.startsWith(d)));
+        const files = [...new Map(folders.flatMap((d) => this.markdownIn(d)).map((f) => [f.path, f])).values()];
         const src: SourceFile[] = await Promise.all(files.map(async (f) => ({ path: f.path, text: await this.app.vault.cachedRead(f) })));
         let comp = buildCompendium(src, ruleFolders);
         this.fromVault = comp.specs.length > 0 && comp.skills.length > 0;
@@ -385,14 +385,21 @@ export default class SwrpgPlugin extends Plugin {
     }).open();
   }
 
+  /** Markdown notes in a folder and its subfolders (only that folder is read, not the whole vault). */
+  markdownIn(folder: string): TFile[] {
+    const dir = this.app.vault.getFolderByPath(normalizePath(folder.replace(/\/+$/, "")));
+    const out: TFile[] = [];
+    if (dir) Vault.recurseChildren(dir, (f) => { if (f instanceof TFile && f.extension === "md") out.push(f); });
+    return out;
+  }
+
   /** Vault adversary notes (by their adversary_type property) plus any imported Star Wars Adversaries library. */
   async templates(): Promise<Template[]> {
     const out: Template[] = [];
     const root = this.opts.rulesRoot.trim().replace(/^\/+|\/+$/g, "");
     const adv = root && !this.opts.adversaryFolder.startsWith(root + "/") ? `${root}/${this.opts.adversaryFolder}` : this.opts.adversaryFolder;
     const folder = normalizePath(adv) + "/";
-    for (const f of this.app.vault.getMarkdownFiles()) {
-      if (!f.path.startsWith(folder)) continue;
+    for (const f of this.markdownIn(folder)) {
       const fm = this.app.metadataCache.getFileCache(f)?.frontmatter;
       if (!fm?.adversary_type) continue;
       out.push({ label: `${f.basename} — ${String(fm.adversary_type)} · vault`, note: { name: f.basename, path: f.path, fm: fm, body: "" } });
@@ -476,8 +483,8 @@ export default class SwrpgPlugin extends Plugin {
   /** Memory Cores and Motivators options: from a note of that name (the whole book), else the wiki's Droid Hardware page. */
   async upgradePresets(): Promise<UpgradePreset[]> {
     const ix = (await this.rules()).ix;
-    const files = this.app.vault.getMarkdownFiles();
-    const f = files.find((x) => x.basename === "Memory Cores and Motivators") ?? files.find((x) => x.basename === "Droid Hardware");
+    const byName = (n: string) => this.app.metadataCache.getFirstLinkpathDest(n, "");
+    const f = byName("Memory Cores and Motivators") ?? byName("Droid Hardware");
     if (f) return parseUpgradeNote(await this.app.vault.cachedRead(f), ix, f.basename);
     const up = (await this.bundle()).upgrades;
     const name = up["Memory Cores and Motivators"] ? "Memory Cores and Motivators" : "Droid Hardware";
@@ -493,13 +500,16 @@ export default class SwrpgPlugin extends Plugin {
   async exportAllSwa() {
     const rules = await this.rules();
     const out: SwaAdversary[] = [];
-    for (const f of this.app.vault.getMarkdownFiles()) {
+    const seen = new Set<string>();
+    for (const f of [...this.markdownIn(this.opts.charactersFolder), ...this.markdownIn(this.opts.npcFolder)]) {
+      if (seen.has(f.path)) continue;
+      seen.add(f.path);
       const text = await this.app.vault.cachedRead(f);
       if (!isCharacterNote(text)) continue;
       const c = readCharacter(text);
       if (c && isNpc(c)) out.push(npcToSwa(c, rules));
     }
-    if (!out.length) { new Notice("No builder NPCs in this vault yet."); return; }
+    if (!out.length) { new Notice("No builder NPCs in the characters or NPC folders yet."); return; }
     await this.saveExport("swrpg-npcs.swa.json", JSON.stringify(out, null, 1), "application/json");
     new Notice(`Exported ${out.length} NPCs. In Star Wars Adversaries, use Import to load them.`);
   }

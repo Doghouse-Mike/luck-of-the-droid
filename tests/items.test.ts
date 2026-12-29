@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { vaultTest as test } from "./vaultfiles";
 import assert from "node:assert/strict";
 import { buildCompendium, Index, parseModOptions } from "../src/compendium";
 import { applyEffect, itemStats, ItemStats } from "../src/items";

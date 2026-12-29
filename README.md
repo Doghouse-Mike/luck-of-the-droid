@@ -422,6 +422,12 @@ npx tsx tools/build-bundle.ts <swrpgchargen-vault> <FFG wiki vault>   # refresh 
 npx tsx tools/check-links.ts <swrpgchargen-vault>                      # every sheet link, checked online
 ```
 
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a version tag is pushed: bump
+`manifest.json`, `package.json` and `versions.json`, commit, then `git tag -a 1.2.3 -m "release notes"` and
+`git push origin 1.2.3`. The workflow checks the tag matches the manifest, lints, tests, builds and attaches
+`main.js`, `manifest.json` and `styles.css` with build provenance, which anyone can check with
+`gh attestation verify main.js --repo Doghouse-Mike/luck-of-the-droid`.
+
 Tests:
 
 - `npm test` covers the rules (XP costs, dice pools, derived stats, talent tree paths, creation caps, free

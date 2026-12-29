@@ -124,8 +124,9 @@
 
 /* PDF export / print: leave out the builder's bars and data block. */
 @media print {
-  .swrpg-editbar, .swrpg-endbar, .swrpg-databar { display: none !important; }
-  .block-language-swrpg-edit, .block-language-swrpg-end, .block-language-swrpg-data { display: none !important; }
+  body .swrpg-editbar, body .swrpg-endbar, body .swrpg-databar,
+  body .markdown-rendered .block-language-swrpg-edit, body .markdown-rendered .block-language-swrpg-end,
+  body .markdown-rendered .block-language-swrpg-data { display: none; }
 }
 
 /* Upgrades editor. */

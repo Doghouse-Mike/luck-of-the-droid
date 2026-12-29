@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { vaultTest as test } from "./vaultfiles";
 import assert from "node:assert/strict";
 import { buildCompendium, Index } from "../src/compendium";
 import { readVault } from "./vaultfiles";

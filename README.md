@@ -1,6 +1,6 @@
 # Luck of the Droid
 
-An Obsidian plugin: an OggDude-style character builder for Fantasy Flight's Star Wars Roleplaying Game
+An Obsidian plugin: an OggDude-style character builder for the FFG/Edge Studio Star Wars Roleplaying Game
 (Edge of the Empire, Age of Rebellion, Force and Destiny), for player characters and NPCs. It keeps each
 character in a Markdown note, with a generated sheet that links every skill, talent and item to its rules.
 

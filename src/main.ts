@@ -1,4 +1,4 @@
-import { App, FuzzySuggestModal, Menu, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, TFile, normalizePath } from "obsidian";
+import { App, FuzzySuggestModal, Menu, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, SettingGroupItem, TFile, normalizePath } from "obsidian";
 import { destructive } from "./ui";
 import { BUNDLE_GZ_B64 } from "./bundled-data";
 import { DEFAULT_MIRROR, LinkMode, Linker } from "./links";
@@ -753,68 +753,120 @@ class TemplatePicker extends FuzzySuggestModal<Template> {
   onChooseItem(t: Template) { void this.chosen(t); }
 }
 
+/** Names for the rules folder settings. */
+const FOLDER_LABELS: Partial<Record<keyof FolderSettings, string>> = {
+  skills: "Skills", species: "Species", careers: "Careers", specs: "Specialisations", talents: "Talents",
+  forcePowers: "Force powers", signatures: "Signature abilities", weapons: "Weapons", armour: "Armour", gear: "Gear",
+  attachments: "Attachments",
+};
+
+/** Text settings that fall back to a default when cleared. */
+const TEXT_FALLBACK: Partial<Record<keyof Settings, string>> = {
+  charactersFolder: "Characters", npcFolder: "Characters/NPCs", adversaryFolder: "Adversaries & Creatures",
+  mirrorUrl: DEFAULT_MIRROR, datasetFolder: "SWRPG datasets", exportFolder: "SWRPG exports", rulesRoot: "",
+};
+
 class SwrpgSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: SwrpgPlugin) { super(app, plugin); }
-  display() {
-    const { containerEl: el } = this;
+
+  getControlValue(key: string): unknown {
     const s = this.plugin.opts;
-    el.empty();
-    new Setting(el).setName("Characters folder").setDesc("Where new character notes are created.")
-      .addText((t) => t.setValue(s.charactersFolder).onChange(async (v) => { s.charactersFolder = v || "Characters"; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("NPC folder").setDesc("Where new NPC (adversary) notes are created.")
-      .addText((t) => t.setValue(s.npcFolder).onChange(async (v) => { s.npcFolder = v || "Characters/NPCs"; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Adversary notes folder").setDesc("Notes here with an adversary_type property are offered as templates for new NPCs.")
-      .addText((t) => t.setValue(s.adversaryFolder).onChange(async (v) => { s.adversaryFolder = v || "Adversaries & Creatures"; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Link names to").setDesc("Where the skills, talents, gear and dice on a sheet link to. Automatic uses this vault's rules notes when it has them, otherwise the official wiki. Re-save a sheet to update its links.")
-      .addDropdown((d) => d
-        .addOption("auto", `Automatic (now: ${this.plugin.fromVault ? "this vault" : "official wiki"})`)
-        .addOption("vault", "Notes in this vault")
-        .addOption("fandom", "Official wiki (Fandom)")
-        .addOption("mirror", "Wiki mirror")
-        .addOption("none", "Nothing (plain text)")
-        .setValue(s.linkTo).onChange(async (v) => { s.linkTo = v as LinkSetting; await this.plugin.saveSettings(); this.update(); }));
-    if (s.linkTo === "mirror") new Setting(el).setName("Wiki mirror address").setDesc("A Quartz site built from the FFG wiki vault. Pages it doesn't have link to the official wiki instead.")
-      .addText((t) => t.setPlaceholder(DEFAULT_MIRROR).setValue(s.mirrorUrl).onChange(async (v) => { s.mirrorUrl = v.trim() || DEFAULT_MIRROR; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Dice icons").setDesc("Show a dice or result icon (boost, setback, advantage, triumph…) before links to the wiki's Narrative Dice note, in sheets and every other note, in reading view.")
-      .addToggle((t) => t.setValue(s.diceIcons).onChange(async (v) => { s.diceIcons = v; this.plugin.applyDiceIcons(); await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Talent rules text on the sheet").setDesc("Print each talent's full description under its name.")
-      .addToggle((t) => t.setValue(s.talentText).onChange(async (v) => { s.talentText = v; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Include homebrew").setDesc("Offer the wiki's community homebrew species, specialisations and gear.")
-      .addToggle((t) => t.setValue(s.homebrew).onChange(async (v) => { s.homebrew = v; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Include reSpec specialisations").setDesc("The wiki's “(reSpec)” fan rewrites of official specialisations. Separate from the homebrew switch.")
-      .addToggle((t) => t.setValue(s.respec).onChange(async (v) => { s.respec = v; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Enforce talent tree paths").setDesc("Only allow talents next to one you already own. The wiki doesn't record which boxes are actually joined, so this assumes all neighbours are — turn off for trees with gaps.")
-      .addToggle((t) => t.setValue(s.strictTrees).onChange(async (v) => { s.strictTrees = v; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Pay for gear").setDesc("Adding gear deducts its price from the character's credits.")
-      .addToggle((t) => t.setValue(s.deductCredits).onChange(async (v) => { s.deductCredits = v; await this.plugin.saveSettings(); }));
+    if (key.startsWith("folders.")) return s.folders[key.slice(8) as keyof FolderSettings];
+    return (s as unknown as Record<string, unknown>)[key];
+  }
 
-    new Setting(el).setName("OggDude datasets").setHeading().setDesc("Import OggDude Character Generator datasets to add talent tree connections, Force power and signature ability trees, and content the wiki lacks (reSpec, homebrew). Entries matching a vault note only fill gaps; differing ones are added as named variants. Earlier datasets win clashes.");
-    for (const file of s.datasets) {
-      new Setting(el).setName(file).addButton((b) => destructive(b.setButtonText("Remove")).onClick(async () => { await this.plugin.removePack(file); this.update(); }));
+  async setControlValue(key: string, value: unknown) {
+    const s = this.plugin.opts;
+    if (key.startsWith("folders.")) {
+      const k = key.slice(8) as keyof FolderSettings;
+      s.folders[k] = (typeof value === "string" && value.trim()) || DEFAULT_FOLDERS[k];
+    } else {
+      const fb = TEXT_FALLBACK[key as keyof Settings];
+      (s as unknown as Record<string, unknown>)[key] = typeof value === "string" && fb !== undefined ? value.trim() || fb : value;
     }
-    const imp = new Setting(el).setName("Import a dataset")
-      .addButton((b) => b.setButtonText("From .zip").onClick(() => this.plugin.importDatasetPrompt(false)));
-    if (!Platform.isMobile) imp.addButton((b) => b.setButtonText("From folder").onClick(() => this.plugin.importDatasetPrompt(true)));
-    new Setting(el).setName("Dataset folder").setDesc("Each imported dataset is a note here, so it syncs to your other devices. Delete a note to remove its dataset.")
-      .addText((t) => t.setValue(s.datasetFolder).onChange(async (v) => { s.datasetFolder = v || "SWRPG datasets"; await this.plugin.saveSettings(); }));
+    await this.plugin.saveSettings();
+    if (key === "diceIcons") this.plugin.applyDiceIcons();
+    if (key === "linkTo") this.refreshDomState();
+  }
 
-    new Setting(el).setName("Exports").setHeading();
-    if (!Platform.isMobile) new Setting(el).setName("Save exports into the vault").setDesc("Instead of downloading them. (On mobile, exports always go into the vault.)")
-      .addToggle((t) => t.setValue(s.exportToVault).onChange(async (v) => { s.exportToVault = v; await this.plugin.saveSettings(); }));
-    new Setting(el).setName("Export folder").addText((t) => t.setValue(s.exportFolder).onChange(async (v) => { s.exportFolder = v || "SWRPG exports"; await this.plugin.saveSettings(); }));
-    if (this.plugin.mergeReport.length) {
-      const d = el.createEl("details");
-      d.createEl("summary", { text: "Last merge report" });
-      const ul = d.createEl("ul");
-      for (const l of this.plugin.mergeReport) ul.createEl("li", { text: l });
-    }
-
-    new Setting(el).setName("Rules folders").setHeading().setDesc("Where the wiki keeps each kind of note. Defaults match the SWRPG wiki vault. With no rules notes in this vault, the builder uses its built-in copy of the wiki's rules.");
-    new Setting(el).setName("Rules notes inside folder").setDesc("If you copied the wiki or GM vault into a folder of a bigger vault, name that folder here (e.g. “Star Wars”). Leave empty when the rules folders sit at the top of the vault.")
-      .addText((t) => t.setPlaceholder("(vault root)").setValue(s.rulesRoot).onChange(async (v) => { s.rulesRoot = v.trim(); await this.plugin.saveSettings(); }));
-    for (const key of Object.keys(DEFAULT_FOLDERS) as (keyof FolderSettings)[]) {
-      new Setting(el).setName(key).addText((t) => t.setPlaceholder(DEFAULT_FOLDERS[key]).setValue(s.folders[key])
-        .onChange(async (v) => { s.folders[key] = v || DEFAULT_FOLDERS[key]; await this.plugin.saveSettings(); }));
-    }
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    const s = this.plugin.opts;
+    const folders = (Object.keys(DEFAULT_FOLDERS) as (keyof FolderSettings)[]).map((key): SettingGroupItem => ({
+      name: FOLDER_LABELS[key] ?? key, desc: `Default: ${DEFAULT_FOLDERS[key]}`,
+      control: { type: "folder", key: `folders.${key}`, placeholder: DEFAULT_FOLDERS[key] },
+    }));
+    return [
+      {
+        type: "group",
+        items: [
+          { name: "Characters folder", desc: "Where new character notes are created.", control: { type: "text", key: "charactersFolder", placeholder: "Characters" } },
+          { name: "NPC folder", desc: "Where new NPC (adversary) notes are created.", control: { type: "text", key: "npcFolder", placeholder: "Characters/NPCs" } },
+          { name: "Adversary notes folder", desc: "Notes here with an adversary_type property are offered as templates for new NPCs.", control: { type: "folder", key: "adversaryFolder", placeholder: "Adversaries & Creatures" } },
+          {
+            name: "Link names to", aliases: ["wiki", "links", "fandom", "mirror"],
+            desc: "Where the skills, talents, gear and dice on a sheet link to. Automatic uses this vault's rules notes when it has them, otherwise the official wiki. Re-save a sheet to update its links.",
+            control: { type: "dropdown", key: "linkTo", options: {
+              auto: `Automatic (now: ${this.plugin.fromVault ? "this vault" : "official wiki"})`,
+              vault: "Notes in this vault", fandom: "Official wiki (Fandom)", mirror: "Wiki mirror", none: "Nothing (plain text)",
+            } },
+          },
+          { name: "Wiki mirror address", desc: "A Quartz site built from the FFG wiki vault. Pages it doesn't have link to the official wiki instead.", visible: () => s.linkTo === "mirror", control: { type: "text", key: "mirrorUrl", placeholder: DEFAULT_MIRROR } },
+          { name: "Dice icons", desc: "Show a dice or result icon (boost, setback, advantage, triumph…) before links to the wiki's Narrative Dice note, in sheets and every other note, in reading view.", control: { type: "toggle", key: "diceIcons" } },
+          { name: "Talent rules text on the sheet", desc: "Print each talent's full description under its name.", control: { type: "toggle", key: "talentText" } },
+          { name: "Include homebrew", desc: "Offer the wiki's community homebrew species, specialisations and gear.", control: { type: "toggle", key: "homebrew" } },
+          { name: "Include reSpec specialisations", desc: "The wiki's “(reSpec)” fan rewrites of official specialisations. Separate from the homebrew switch.", control: { type: "toggle", key: "respec" } },
+          { name: "Enforce talent tree paths", desc: "Only allow talents next to one you already own. The wiki doesn't record which boxes are actually joined, so this assumes all neighbours are — turn off for trees with gaps.", control: { type: "toggle", key: "strictTrees" } },
+          { name: "Pay for gear", desc: "Adding gear deducts its price from the character's credits.", control: { type: "toggle", key: "deductCredits" } },
+        ],
+      },
+      {
+        type: "list", heading: "OggDude datasets", emptyState: "No datasets imported.",
+        items: s.datasets.map((file) => ({ name: file })),
+        onDelete: (i) => { const file = s.datasets[i]; if (file) void this.plugin.removePack(file).then(() => this.update()); },
+      },
+      {
+        type: "group",
+        items: [
+          {
+            name: "Import a dataset", aliases: ["OggDude", "zip", "DataCustom"],
+            desc: "Import OggDude Character Generator datasets to add talent tree connections, Force power and signature ability trees, and content the wiki lacks (reSpec, homebrew). Entries matching a vault note only fill gaps; differing ones are added as named variants. Earlier datasets win clashes.",
+            render: (st) => {
+              st.addButton((b) => b.setButtonText("From .zip").onClick(() => this.plugin.importDatasetPrompt(false)));
+              if (!Platform.isMobile) st.addButton((b) => b.setButtonText("From folder").onClick(() => this.plugin.importDatasetPrompt(true)));
+            },
+          },
+          { name: "Dataset folder", desc: "Each imported dataset is a note here, so it syncs to your other devices. Delete a note to remove its dataset.", control: { type: "text", key: "datasetFolder", placeholder: "SWRPG datasets" } },
+          {
+            name: "Last merge report", visible: () => this.plugin.mergeReport.length > 0,
+            render: (st) => {
+              const d = st.descEl.createEl("details");
+              d.createEl("summary", { text: `${this.plugin.mergeReport.length} notes` });
+              const ul = d.createEl("ul");
+              for (const l of this.plugin.mergeReport) ul.createEl("li", { text: l });
+            },
+          },
+        ],
+      },
+      {
+        type: "group", heading: "Exports",
+        items: [
+          { name: "Save exports into the vault", desc: "Instead of downloading them. (On mobile, exports always go into the vault.)", visible: !Platform.isMobile, control: { type: "toggle", key: "exportToVault" } },
+          { name: "Export folder", control: { type: "text", key: "exportFolder", placeholder: "SWRPG exports" } },
+        ],
+      },
+      {
+        type: "page", name: "Rules folders",
+        desc: "Where the wiki keeps each kind of note. Defaults match the SWRPG wiki vault. With no rules notes in this vault, the builder uses its built-in copy of the wiki's rules.",
+        items: [
+          {
+            type: "group",
+            items: [
+              { name: "Rules notes inside folder", desc: "If you copied the wiki or GM vault into a folder of a bigger vault, name that folder here (e.g. “Star Wars”). Leave empty when the rules folders sit at the top of the vault.", control: { type: "folder", key: "rulesRoot", placeholder: "(vault root)" } },
+              ...folders,
+            ],
+          },
+        ],
+      },
+    ];
   }
 }

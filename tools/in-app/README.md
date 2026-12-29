@@ -42,4 +42,7 @@ CDP_PORT=9334 CDP_MATCH="- standalone -" node cdp.mjs @suite.js 'const EXPECT = 
 python3 report.py r.json
 ```
 
+Since Obsidian 1.16, Settings opens in its own window (an `about:blank` debugger target): reach it with
+`CDP_MATCH="Settings - <vault>"`, and screenshot it with `grim` on the headless output.
+
 The suite works on copies (`Characters/zz Suite …`) and deletes them afterwards, but run it on test vaults only.

@@ -2,7 +2,9 @@
 const port = process.env.CDP_PORT ?? 9333;
 const pages = await (await fetch(`http://localhost:${port}/json`)).json();
 const want = process.env.CDP_MATCH;
-const page = pages.find((p) => p.type === "page" && !p.url.startsWith("about:blank") && !p.url.startsWith("devtools") && (!want || p.title.includes(want)));
+// Prefer app windows; a popped-out window (e.g. Settings in 1.16) is about:blank and only picked by an exact title match.
+const match = (p) => p.type === "page" && !p.url.startsWith("devtools") && (!want || p.title.includes(want));
+const page = pages.find((p) => match(p) && !p.url.startsWith("about:blank")) ?? pages.find(match);
 if (!page) { console.error("no Obsidian page"); process.exit(2); }
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener("open", r));

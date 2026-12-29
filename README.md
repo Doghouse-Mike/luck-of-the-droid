@@ -428,7 +428,8 @@ files (OggDude zips and exports, a Star Wars Adversaries download) are skipped t
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a version tag is pushed: bump
 `manifest.json`, `package.json` and `versions.json`, commit, then `git tag -a 1.2.3 -m "release notes"` and
-`git push origin 1.2.3`. The workflow checks the tag matches the manifest, lints, tests, builds and attaches
+`git push origin 1.2.3`. Push `main` only once the release is published: the community directory reads the
+version from `main`'s manifest and warns while no release matches it. The workflow checks the tag matches the manifest, lints, tests, builds and attaches
 `main.js`, `manifest.json` and `styles.css` with build provenance, which anyone can check with
 `gh attestation verify main.js --repo Doghouse-Mike/luck-of-the-droid`.
 

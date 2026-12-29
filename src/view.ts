@@ -872,6 +872,8 @@ export class CharacterView extends ItemView {
       const list = c.inventory.filter((i) => i.kind === kind);
       if (!list.length) continue;
       el.createEl("h3", { text: kind === "weapon" ? "Weapons" : kind === "armour" ? "Armour" : "Gear" });
+      const worn = kind === "armour" ? list.filter((i) => i.equipped).length : 0;
+      if (worn > 1) el.createDiv({ cls: "swrpg-inline-warn", text: `⚠ ${worn} suits of armour are worn. By the book only one counts at a time; untick “worn” on any you've taken off, or keep them if your table allows layering (soak adds up, defence uses the best).` });
       for (const i of list) this.itemCard(el, c, r, i, pay);
     }
   }

@@ -86,10 +86,10 @@ test(`defence is capped at ${DEFENCE_CAP}`, () => {
   assert.equal(d.defRanged, DEFENCE_CAP);
 });
 
-test("only one suit of armour may be worn: carrying two warns", () => {
+test("only one suit of armour may be worn: wearing two warns", () => {
   const c = human();
   for (const name of ["Padded Armor", "Heavy Clothing"]) c.inventory.push({ kind: "armour", name, qty: 1, equipped: true, attachments: [], notes: "" });
-  assert.ok(rules.warnings(c).some((w) => /only one worn/.test(w)));
+  assert.ok(rules.warnings(c).some((w) => /armour are worn; the rules allow only one/.test(w)));
 });
 
 test("droids can't have a Force rating", () => {

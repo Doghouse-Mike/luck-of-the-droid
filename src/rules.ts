@@ -300,7 +300,7 @@ export class Rules {
     }
     const fr = this.derived(c).forceRating;
     const armour = c.inventory.filter((i) => i.kind === "armour" && i.equipped);
-    if (armour.length > 1) w.push(`${armour.length} suits of armour are carried; the rules allow only one worn at a time, but the soak and defence shown add them all up.`);
+    if (armour.length > 1) w.push(`${armour.length} suits of armour are worn; the rules allow only one at a time, but the soak shown adds them all up (defence uses the best).`);
     if (/droid/i.test(c.species) && (fr > 0 || c.powers.length)) w.push("Droids can't become Force-sensitive or have a Force rating (Mechanical Being).");
     for (const p of c.powers) {
       const t = this.powerTree(p.kind, p.name);

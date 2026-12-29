@@ -1,6 +1,6 @@
 {
   "name": "luck-of-the-droid",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Luck of the Droid: a Star Wars RPG (Fantasy Flight) character builder for Obsidian",
   "main": "main.js",
   "type": "module",

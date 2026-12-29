@@ -42,6 +42,8 @@ export interface ItemStats {
   skill: string; damage: number; addsBrawn: boolean; crit: number | null; range: string;
   qualities: string[]; encumbrance: number | null; soak: number; defense: number; hardPoints: number | null;
   price: number | null;
+  /** Hands needed: rule of thumb Ranged (Heavy) and Gunnery take two, everything else one; a Pistol Grip makes it one. */
+  hands: number;
   /** Attachment effects the builder couldn't turn into numbers, to show next to the item. */
   notes: string[];
 }
@@ -94,7 +96,7 @@ export function itemStats(i: Item, ix: Index): ItemStats {
     skill: w?.skill ?? "", damage: w?.damage ?? 0, addsBrawn: w?.addsBrawn ?? false, crit: w?.crit ?? null,
     range: w?.range ?? "", qualities: [...(w?.special ?? [])], encumbrance: w?.encumbrance ?? a?.encumbrance ?? g?.encumbrance ?? null,
     soak: a?.soak ?? 0, defense: a?.defense ?? 0, hardPoints: w?.hardPoints ?? a?.hardPoints ?? null,
-    price: w?.price ?? a?.price ?? g?.price ?? null, notes: [],
+    price: w?.price ?? a?.price ?? g?.price ?? null, hands: 1, notes: [],
   };
   // Manual stats (custom items, or overrides on vault items).
   const s = i.stats ?? {};
@@ -119,6 +121,9 @@ export function itemStats(i: Item, ix: Index): ItemStats {
       if (!n) continue;
       if (!applyEffect(st, opt, n)) st.notes.push(`${att.name} mod${n > 1 ? ` ×${n}` : ""}: ${unlink(opt)}`);
     }
+  }
+  if (i.kind === "weapon") {
+    st.hands = s.hands ?? (i.attachments.some((x) => /pistol grip/i.test(x.name)) ? 1 : /ranged \(heavy\)|gunnery/i.test(st.skill) ? 2 : 1);
   }
   return st;
 }

@@ -167,6 +167,7 @@ Formerly "SWRPG Character Builder" (plugin id `swrpg-chargen`); character notes 
     - Tweaks apply after stat overrides and before attachments, so Tinkerer's extra hard point can take an
       attachment.
   - **Encumbrance**: only carried items count. Untick "carried" for things stowed on the ship.
+  - **Armour and hands**: a short warning appears when more than one suit of armour is worn, or when the weapons ticked "in hand" need more hands than the character has. Rule of thumb: Ranged (Heavy) and Gunnery weapons take two hands, everything else one, and a Pistol Grip makes a long gun one-handed. Species with Additional Limbs have four hands; add cybernetic arms in the "extra arms" box, and override a weapon's hands in its stats. The warnings never block anything.
 - **Outside changes**: if a character note changes while its builder tab is open (hand edit, Sync), the
   builder reloads it. Closing a tab never rewrites the note unless you changed something there.
 - **Import / export**:

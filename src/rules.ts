@@ -26,6 +26,9 @@ export class Rules {
   constructor(readonly ix: Index) {}
 
   species(c: Character) { return this.ix.species.get(c.species); }
+  /** Hands: two, four for species with Additional Limbs, plus any added (cybernetic arms). */
+  handsAvailable(c: Character) { return (/additional limbs/i.test(this.species(c)?.abilities ?? "") ? 4 : 2) + (c.extraHands ?? 0); }
+  handsInUse(c: Character) { return c.inventory.filter((i) => i.kind === "weapon" && i.inHand && i.equipped).reduce((a, i) => a + itemStats(i, this.ix).hands, 0); }
   career(c: Character) { return this.ix.career.get(c.career); }
 
   baseChar(c: Character, k: CharKey) { return this.species(c)?.chars[k] ?? 2; }
@@ -301,6 +304,8 @@ export class Rules {
     const fr = this.derived(c).forceRating;
     const armour = c.inventory.filter((i) => i.kind === "armour" && i.equipped);
     if (armour.length > 1) w.push(`${armour.length} suits of armour are worn; the rules allow only one at a time, but the soak shown adds them all up (defence uses the best).`);
+    const hu = this.handsInUse(c), ha = this.handsAvailable(c);
+    if (hu > ha) w.push(`The weapons in hand need ${hu} hands; the character has ${ha}.`);
     if (/droid/i.test(c.species) && (fr > 0 || c.powers.length)) w.push("Droids can't become Force-sensitive or have a Force rating (Mechanical Being).");
     for (const p of c.powers) {
       const t = this.powerTree(p.kind, p.name);

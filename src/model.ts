@@ -34,6 +34,8 @@ export interface Motivation { kind: string; name: string; notes: string; }
 export interface ItemStatsOverride {
   skill?: string; damage?: number; addsBrawn?: boolean; crit?: number; range?: string; special?: string;
   encumbrance?: number; soak?: number; defense?: number; hardPoints?: number; price?: number;
+  /** Hands needed to use a weapon (some can be used one- or two-handed). */
+  hands?: number;
 }
 export interface OwnedAttachment {
   name: string;
@@ -48,6 +50,8 @@ export interface Item {
   /** Not a vault item: the name is free text and the stats come only from `stats`. */
   custom?: boolean;
   name: string; qty: number; equipped: boolean; attachments: OwnedAttachment[]; notes: string;
+  /** Weapons: held ready, so it counts against the character's hands. */
+  inHand?: boolean;
   /** Custom item stats, or overrides on a vault item. */
   stats?: ItemStatsOverride;
   /** Talent tweaks (Jury Rigged, Tinkerer, …), applied after overrides and before attachments. */
@@ -112,6 +116,8 @@ export interface Character {
   /** null = the species' starting XP. */
   xpStart: number | null;
   xpBonus: { label: string; amount: number }[];
+  /** Hands beyond the species' own (cybernetic arms and the like). */
+  extraHands?: number;
   xpLog: XpAward[];
   credits: number;
   obligations: Tracked[];

@@ -872,6 +872,14 @@ export class CharacterView extends ItemView {
       const list = c.inventory.filter((i) => i.kind === kind);
       if (!list.length) continue;
       el.createEl("h3", { text: kind === "weapon" ? "Weapons" : kind === "armour" ? "Armour" : "Gear" });
+      if (kind === "weapon") {
+        const used = r.handsInUse(c), have = r.handsAvailable(c);
+        const hr = el.createDiv({ cls: "swrpg-row swrpg-muted swrpg-hands" });
+        hr.createSpan({ text: `Hands in use: ${used} / ${have} · extra arms (cybernetics etc.):` }).title =
+          "Rule of thumb: Ranged (Heavy) and Gunnery weapons take two hands, everything else one; a Pistol Grip makes a long gun one-handed. Species with Additional Limbs have four. Override a weapon's hands in its stats.";
+        this.num(hr, c.extraHands ?? 0, (v) => { if (v > 0) c.extraHands = v; else delete c.extraHands; }, "swrpg-num tiny");
+        if (used > have) el.createDiv({ cls: "swrpg-inline-warn", text: `⚠ The weapons in hand need ${used} hands; ${c.name || "the character"} has ${have}. Untick “in hand” on one, or set a weapon's Hands in its stats if it can be used one-handed.` });
+      }
       const worn = kind === "armour" ? list.filter((i) => i.equipped).length : 0;
       if (worn > 1) el.createDiv({ cls: "swrpg-inline-warn", text: `⚠ ${worn} suits of armour are worn. By the book only one counts at a time; untick “worn” on any you've taken off, or keep them if your table allows layering (soak adds up, defence uses the best).` });
       for (const i of list) this.itemCard(el, c, r, i, pay);
@@ -897,7 +905,15 @@ export class CharacterView extends ItemView {
     const eq = eqL.createEl("input", { type: "checkbox" });
     eqL.prepend(eq);
     eq.checked = i.equipped;
-    eq.onchange = () => { i.equipped = eq.checked; this.changed(); };
+    eq.onchange = () => { i.equipped = eq.checked; if (!eq.checked) delete i.inHand; this.changed(); };
+    if (i.kind === "weapon") {
+      const hl = hd.createEl("label", { cls: "swrpg-toggle", text: "in hand" });
+      hl.title = "Held ready: counts against the character's hands";
+      const h = hl.createEl("input", { type: "checkbox" });
+      hl.prepend(h);
+      h.checked = !!i.inHand;
+      h.onchange = () => { if (h.checked) { i.inHand = true; i.equipped = true; } else delete i.inHand; this.changed(); };
+    }
     const spacer = hd.createDiv({ cls: "swrpg-grow" }); void spacer;
     this.button(hd, this.openStats.has(idx) ? "Hide stats" : i.custom ? "Edit stats" : "Override stats", () => {
       if (this.openStats.has(idx)) this.openStats.delete(idx); else this.openStats.add(idx);
@@ -911,7 +927,7 @@ export class CharacterView extends ItemView {
       const s = ix.findSkill(st.skill);
       const p = s ? r.skillPool(c, s) : null;
       line.setText(`${s?.display ?? (st.skill || "no skill")} · damage ${st.addsBrawn ? `${r.char(c, "brawn") + st.damage} (Br+${st.damage})` : st.damage} · crit ${st.crit ?? "—"} · ${st.range || "—"}` +
-        `${st.qualities.length ? ` · ${st.qualities.join(", ")}` : ""} · enc ${st.encumbrance ?? "—"} ${p ? dice(p.proficiency, p.ability) : ""}`);
+        `${st.qualities.length ? ` · ${st.qualities.join(", ")}` : ""} · enc ${st.encumbrance ?? "—"} · ${st.hands === 1 ? "one hand" : `${st.hands} hands`} ${p ? dice(p.proficiency, p.ability) : ""}`);
     } else if (i.kind === "armour") line.setText(`soak ${st.soak} · defence ${st.defense} · enc ${st.encumbrance ?? "—"}${st.qualities.length ? ` · ${st.qualities.join(", ")}` : ""}`);
     else line.setText(`enc ${st.encumbrance ?? "—"}`);
     for (const n of st.notes) card.createDiv({ cls: "swrpg-muted swrpg-item-note", text: `• ${n}` });
@@ -1003,7 +1019,7 @@ export class CharacterView extends ItemView {
   private statsEditor(card: HTMLElement, i: Item) {
     const s = (i.stats ??= {});
     const box = card.createDiv({ cls: "swrpg-grid3 swrpg-stats" });
-    const numField = (label: string, key: "damage" | "crit" | "encumbrance" | "soak" | "defense" | "hardPoints" | "price") => {
+    const numField = (label: string, key: "hands" | "damage" | "crit" | "encumbrance" | "soak" | "defense" | "hardPoints" | "price") => {
       const f = this.field(box, label);
       const inp = f.createEl("input", { type: "number", cls: "swrpg-num", value: s[key] == null ? "" : String(s[key]) });
       inp.placeholder = i.custom ? "" : "from vault";
@@ -1025,6 +1041,7 @@ export class CharacterView extends ItemView {
       numField("Crit", "crit");
       textField("Range", "range", "Medium");
       textField("Qualities (comma-separated)", "special", "Stun setting, Pierce 1");
+      numField("Hands", "hands");
     }
     if (i.kind === "armour") { numField("Soak", "soak"); numField("Defence", "defense"); }
     numField("Encumbrance", "encumbrance");

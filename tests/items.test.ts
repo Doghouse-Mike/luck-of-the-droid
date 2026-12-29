@@ -6,7 +6,7 @@ import { normalise } from "../src/model";
 import { readVault } from "./vaultfiles";
 
 const ix = new Index(buildCompendium(readVault()));
-const blank = (): ItemStats => ({ skill: "", damage: 5, addsBrawn: false, crit: 3, range: "", qualities: ["Accurate 1"], encumbrance: 2, soak: 1, defense: 0, hardPoints: 2, price: 0, notes: [] });
+const blank = (): ItemStats => ({ skill: "", damage: 5, addsBrawn: false, crit: 3, range: "", qualities: ["Accurate 1"], encumbrance: 2, soak: 1, defense: 0, hardPoints: 2, price: 0, hands: 1, notes: [] });
 
 test("mod option parsing", () => {
   assert.deepEqual(parseModOptions("1 Damage +1 Mod, 5 Item Quality ([[Item Qualities#Blast (Active)|Blast]] +1) Mods."),

@@ -111,3 +111,27 @@ test("Force talents need a Force rating", () => {
   c.specs[0].talents = [i];
   assert.ok(!rules.warnings(c).some((w) => /Force talent/.test(w)), "a Force-sensitive spec grants rating 1");
 });
+
+test("hands: heavy weapons take two, a Pistol Grip makes one, extra limbs and extra arms add hands", () => {
+  const c = human();
+  const w = (name: string, inHand = true) => ({ kind: "weapon" as const, name, qty: 1, equipped: true, inHand, attachments: [], notes: "" });
+  c.inventory.push(w("Blaster Rifle"), w("Blaster Pistol"));
+  assert.equal(rules.handsAvailable(c), 2);
+  assert.equal(rules.handsInUse(c), 3);
+  assert.ok(rules.warnings(c).some((x) => /need 3 hands; the character has 2/.test(x)));
+  c.inventory[0].attachments.push({ name: "Pistol Grip" });
+  assert.equal(rules.handsInUse(c), 2);
+  assert.ok(!rules.warnings(c).some((x) => /hands/.test(x)));
+  c.inventory[0].attachments = [];
+  c.extraHands = 1;
+  assert.ok(!rules.warnings(c).some((x) => /hands/.test(x)));
+  delete c.extraHands;
+  c.species = "Besalisk";
+  assert.equal(rules.handsAvailable(c), 4);
+  c.inventory.push(w("Blaster Rifle"));
+  assert.equal(rules.handsInUse(c), 5);
+  c.inventory[2].stats = { hands: 1 };
+  assert.equal(rules.handsInUse(c), 4);
+  c.inventory[2].equipped = false; // stowed weapons can't be in hand
+  assert.equal(rules.handsInUse(c), 3);
+});
